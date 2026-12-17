@@ -13,6 +13,7 @@ import TimeSlotPicker from "@/components/TimeSlotPicker";
 import PeopleToggle from "@/components/PeopleToggle";
 import { describeBooking, type CampaignDay } from "@/utils/timeSlots";
 import { commitBooking, SlotTakenError } from "@/utils/booking";
+import { buildAppointmentConfirmationEmail, type AppointmentEmailPayload } from "@/utils/emailTemplates";
 
 function generateFolioCode(length: number = 5): string {
   const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -67,6 +68,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
   const [selectedHour, setSelectedHour] = useState("");
   const [hourError, setHourError] = useState(false);
   const [confirmedSlot, setConfirmedSlot] = useState("");
+  const [emailSentTo, setEmailSentTo] = useState("");
   const formCardRef = useRef<HTMLDivElement>(null);
 
   // Scroll back to the digital pass after submitting so mobile users see it right away
@@ -160,34 +162,32 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
         createdAt: serverTimestamp(),
       };
 
-      // 3. Correo de confirmación (detonado por la extensión Trigger Email)
+      // 3. Construir correo de confirmación (Resend + respaldo en colección mails)
+      const emailPayload: AppointmentEmailPayload = {
+        name: form.name.trim(),
+        folioCode,
+        campaignTitle: jornada?.title || "Jornada por la Salud Visual",
+        campaignDate: jornada?.date || "",
+        place: jornada?.place || "",
+        address: jornada?.address || "",
+        municipality: jornada?.municipality || "",
+        state: jornada?.state || "",
+        mapsUrl: jornada?.maps || "",
+        author: jornada?.author || "",
+        numberOfPatients: Number(form.numberOfPatients),
+        selectedHour,
+        dayLongLabel: selectedDay?.longLabel || "",
+      };
+      const renderedEmail = buildAppointmentConfirmationEmail(emailPayload);
+      const patientEmail = form.email.trim();
+
       const mail = {
-        to: form.email || getContactTargetEmail(),
-        message: {
-          subject: `[Defpotec] Confirmación de Cita - Folio: ${folioCode}`,
-          text: `Hola ${form.name}, tu cita para "${jornada?.title || 'Jornada Visual'}" ha sido registrada para el ${slotLabel}. Código de Folio: ${folioCode}`,
-          html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 12px; background-color: #ffffff;">
-              <div style="border-bottom: 3px solid #006828; padding-bottom: 12px; margin-bottom: 20px;">
-                <h2 style="color: #006828; margin: 0;">DEFPOTEC MX - Confirmación de Cita</h2>
-              </div>
-              <p style="font-size: 15px; color: #333;">Hola <strong>${form.name}</strong>,</p>
-              <p style="font-size: 14px; color: #555;">Tu cita ha sido agendada con éxito. Presenta tu código de folio al llegar a la consulta:</p>
-              <div style="background-color: #f0fdf4; border: 2px dashed #006828; padding: 15px; text-align: center; border-radius: 10px; margin: 20px 0;">
-                <span style="font-size: 12px; color: #666; font-weight: bold; display: block; margin-bottom: 4px;">CÓDIGO DE FOLIO</span>
-                <span style="font-size: 28px; font-weight: 900; color: #006828; font-family: monospace; letter-spacing: 4px;">${folioCode}</span>
-              </div>
-              <p style="font-size: 14px; color: #333;"><strong>Campaña:</strong> ${jornada?.title || ""}</p>
-              <p style="font-size: 14px; color: #333;"><strong>Ubicación:</strong> ${jornada?.address || jornada?.place || jornada?.state || ""}</p>
-              <p style="font-size: 14px; color: #333;"><strong>Fecha:</strong> ${jornada?.date || ""}</p>
-              <p style="font-size: 14px; color: #333;"><strong>Tu horario:</strong> ${slotLabel} <span style="color:#777;">(llega 10 minutos antes)</span></p>
-            </div>
-          `,
-        },
+        to: patientEmail || getContactTargetEmail(),
+        message: renderedEmail,
         template: {
           name: 'Folio',
           data: {
-            name: form.name,
+            name: form.name.trim(),
             code: folioCode,
             startDate: jornada?.date || "",
             endDate: jornada?.endDate || jornada?.date || "",
@@ -209,8 +209,24 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
         mail,
       });
 
+      // Enviar correo real vía Resend si el paciente ingresó correo (no bloquea el registro si falla)
+      let sentTo = "";
+      if (patientEmail) {
+        try {
+          const res = await fetch("/api/send-confirmation", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ to: patientEmail, ...emailPayload }),
+          });
+          if (res.ok) sentTo = patientEmail;
+        } catch (mailErr) {
+          console.warn("No se pudo enviar el correo de confirmación:", mailErr);
+        }
+      }
+
       setGeneratedFolio(folioCode);
       setConfirmedSlot(slotLabel);
+      setEmailSentTo(sentTo);
       setSuccess(true);
       toast.success("¡Registro exitoso! Te esperamos en la campaña.");
       setForm({ name: "", phone: "", email: "", numberOfPatients: "1" });
@@ -405,8 +421,15 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                         )}
                       </div>
 
-                      <div className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-                        📸 Toma una captura de este pase o guarda tu código de folio: lo vas a necesitar al llegar a tu consulta.
+                      <div className="text-xs text-slate-400 leading-relaxed max-w-xs mx-auto flex flex-col gap-1.5">
+                        {emailSentTo && (
+                          <p className="text-[#4ade80]">
+                            📧 Te enviamos tu pase digital a <strong>{emailSentTo}</strong> (revisa también spam).
+                          </p>
+                        )}
+                        <p className="text-slate-500">
+                          📸 Toma una captura de este pase o guarda tu código de folio: lo vas a necesitar al llegar a tu consulta.
+                        </p>
                       </div>
 
                       <button
@@ -414,6 +437,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                           setSuccess(false);
                           setGeneratedFolio("");
                           setConfirmedSlot("");
+                          setEmailSentTo("");
                         }}
                         className="mt-2 px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full text-sm font-bold transition-colors shadow-[0_0_15px_rgba(0,104,40,0.3)]"
                       >
