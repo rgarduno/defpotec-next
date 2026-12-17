@@ -1,4 +1,5 @@
 import { DEFAULT_SLOT_MINUTES, describeBooking, formatHourLabel, minutesToValue } from "./timeSlots";
+import { EMAIL_PROMO_BANNER, buildBannerTrackingUrl } from "@/config/emailBannerConfig";
 
 export type AppointmentEmailPayload = {
   name: string;
@@ -125,6 +126,61 @@ export function buildAppointmentConfirmationEmail(payload: AppointmentEmailPaylo
       </tr>`
     : "";
 
+  const bannerUrl = EMAIL_PROMO_BANNER.enabled ? buildBannerTrackingUrl(EMAIL_PROMO_BANNER) : "";
+  const bannerLogoUrl =
+    EMAIL_PROMO_BANNER.logoUrl && /^https?:\/\//i.test(EMAIL_PROMO_BANNER.logoUrl.trim())
+      ? EMAIL_PROMO_BANNER.logoUrl.trim()
+      : "";
+  const promoBannerHtml =
+    EMAIL_PROMO_BANNER.enabled && bannerUrl
+      ? `
+      <tr>
+        <td style="padding: 0 28px 24px 28px;">
+          <table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
+            <tr>
+              <td style="padding-top: 18px;">
+                <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0f172a; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b;">
+                  <tr>
+                    <td style="padding: 20px 22px;">
+                      ${
+                        bannerLogoUrl
+                          ? `<p style="margin: 0 0 12px 0;">
+                              <img src="${escapeHtml(bannerLogoUrl)}" alt="${escapeHtml(EMAIL_PROMO_BANNER.appName)}" height="28" style="display: block; height: 28px; width: auto; border: 0;" />
+                            </p>`
+                          : ""
+                      }
+                      <p style="margin: 0 0 8px 0;">
+                        <span style="display: inline-block; background-color: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; padding: 3px 9px; border-radius: 999px;">
+                          📄 ${escapeHtml(EMAIL_PROMO_BANNER.eyebrow)}
+                        </span>
+                      </p>
+                      <p style="margin: 0 0 6px 0; font-size: 16px; font-weight: 800; line-height: 1.35; color: #ffffff;">
+                        ${escapeHtml(EMAIL_PROMO_BANNER.headline)}
+                      </p>
+                      <p style="margin: 0 0 14px 0; font-size: 13px; line-height: 1.55; color: #cbd5e1;">
+                        ${escapeHtml(EMAIL_PROMO_BANNER.description)}
+                      </p>
+                      ${
+                        EMAIL_PROMO_BANNER.promoCode
+                          ? `<p style="margin: 0 0 14px 0; font-size: 12px; color: #94a3b8;">
+                              Usa el código: <strong style="color: #38bdf8; font-family: 'Courier New', Courier, monospace; letter-spacing: 1px;">${escapeHtml(EMAIL_PROMO_BANNER.promoCode)}</strong>
+                            </p>`
+                          : ""
+                      }
+                      <a href="${escapeHtml(bannerUrl)}" target="_blank" rel="noopener noreferrer"
+                         style="display: inline-block; background-color: #ffffff; color: #0f172a; text-decoration: none; font-weight: 700; font-size: 13px; padding: 10px 18px; border-radius: 8px;">
+                        ${escapeHtml(EMAIL_PROMO_BANNER.ctaLabel)}
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>`
+      : "";
+
   const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -241,6 +297,9 @@ export function buildAppointmentConfirmationEmail(payload: AppointmentEmailPaylo
 
           <!-- Google Maps CTA -->
           ${mapsButtonHtml}
+
+          <!-- Discreet Partner Promo Banner -->
+          ${promoBannerHtml}
 
           <!-- Footer -->
           <tr>
