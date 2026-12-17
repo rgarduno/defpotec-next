@@ -25,7 +25,7 @@ import { exportFoliosToCsv } from "@/utils/exportToCsv";
 
 function formatAppointmentTime(folio: Folio): string {
   if (folio.hour && folio.hour.trim()) {
-    return folio.hour;
+    return folio.hourEnd ? `${folio.hour} – ${folio.hourEnd}` : folio.hour;
   }
   if (folio.createdAt) {
     try {

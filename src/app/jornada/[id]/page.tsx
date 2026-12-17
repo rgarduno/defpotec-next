@@ -1,14 +1,18 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
-import { doc, getDoc, collection, addDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { use, useEffect, useRef, useState } from "react";
+import { doc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import Header from "@/components/Header";
 import { isValidEmail, isValidPhone } from "@/utils/validators";
 import { getContactTargetEmail } from "@/config/mailConfig";
+import TimeSlotPicker from "@/components/TimeSlotPicker";
+import PeopleToggle from "@/components/PeopleToggle";
+import { describeBooking, type CampaignDay } from "@/utils/timeSlots";
+import { commitBooking, SlotTakenError } from "@/utils/booking";
 
 function generateFolioCode(length: number = 5): string {
   const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -37,6 +41,9 @@ type DayTrip = {
   day?: number;
   month?: number;
   year?: number;
+  endDay?: number;
+  endMonth?: number;
+  endYear?: number;
 };
 
 type FormData = {
@@ -56,6 +63,18 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
   const [success, setSuccess] = useState(false);
   const [generatedFolio, setGeneratedFolio] = useState("");
   const [form, setForm] = useState<FormData>({ name: "", phone: "", email: "", numberOfPatients: "1" });
+  const [selectedDay, setSelectedDay] = useState<CampaignDay | null>(null);
+  const [selectedHour, setSelectedHour] = useState("");
+  const [hourError, setHourError] = useState(false);
+  const [confirmedSlot, setConfirmedSlot] = useState("");
+  const formCardRef = useRef<HTMLDivElement>(null);
+
+  // Scroll back to the digital pass after submitting so mobile users see it right away
+  useEffect(() => {
+    if (success) {
+      formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [success]);
 
   useEffect(() => {
     const fetchJornada = async () => {
@@ -89,12 +108,21 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
       toast.error("Por favor ingresa un correo electrónico válido (ejemplo@dominio.com).");
       return;
     }
+    if (!selectedHour) {
+      setHourError(true);
+      toast.error("Selecciona la hora a la que asistirás.");
+      return;
+    }
     setSubmitting(true);
     try {
       const folioCode = generateFolioCode(5);
+      const booking = describeBooking(selectedHour, Number(form.numberOfPatients), selectedDay?.longLabel || "");
+      const hourLabel = booking.labels[0];
+      const slotLabel = booking.slotText;
+      const fallbackDay = typeof jornada?.day === "number" ? jornada.day : (jornada?.date ? parseInt(jornada.date.split(" ")[0]) || "" : "");
 
-      // 1. Guardar en appointments
-      await addDoc(collection(db, "appointments"), {
+      // 1. Datos para appointments
+      const appointment = {
         name: form.name,
         phoneNumber: form.phone,
         email: form.email,
@@ -103,35 +131,41 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
         jornadaTitle: jornada?.title || "",
         jornadaDate: jornada?.date || "",
         jornadaState: jornada?.state || "",
+        hour: selectedHour,
+        hours: booking.hours,
+        hourEnd: booking.endHour,
+        appointmentDay: selectedDay?.key || "",
         status: "pending",
         folioCode,
         createdAt: serverTimestamp(),
-      });
+      };
 
-      // 2. Guardar en folios para compatibilidad con panel de control
-      await setDoc(doc(db, "folios", folioCode), {
+      // 2. Datos para folios (compatibilidad con panel de control)
+      const folio = {
         name: form.name,
         cellphone: form.phone,
         email: form.email,
         dayTrip: id,
         code: folioCode,
-        hour: "",
-        day: typeof jornada?.day === "number" ? jornada.day : (jornada?.date ? parseInt(jornada.date.split(" ")[0]) || "" : ""),
-        month: typeof jornada?.month === "number" ? jornada.month : "",
-        year: typeof jornada?.year === "number" ? jornada.year : "",
+        hour: selectedHour,
+        hours: booking.hours,
+        hourEnd: booking.endHour,
+        day: selectedDay ? selectedDay.day : fallbackDay,
+        month: selectedDay ? selectedDay.month : (typeof jornada?.month === "number" ? jornada.month : ""),
+        year: selectedDay ? selectedDay.year : (typeof jornada?.year === "number" ? jornada.year : ""),
         campaignTitle: jornada?.title || "",
         campaignDate: jornada?.date || "",
         active: true,
         numberOfPatients: Number(form.numberOfPatients),
         createdAt: serverTimestamp(),
-      });
+      };
 
-      // 3. Registrar el mail para detonar correos automáticos con los datos de ubicación correctos
-      await addDoc(collection(db, "mails"), {
+      // 3. Correo de confirmación (detonado por la extensión Trigger Email)
+      const mail = {
         to: form.email || getContactTargetEmail(),
         message: {
           subject: `[Defpotec] Confirmación de Cita - Folio: ${folioCode}`,
-          text: `Hola ${form.name}, tu cita para "${jornada?.title || 'Jornada Visual'}" ha sido registrada. Código de Folio: ${folioCode}`,
+          text: `Hola ${form.name}, tu cita para "${jornada?.title || 'Jornada Visual'}" ha sido registrada para el ${slotLabel}. Código de Folio: ${folioCode}`,
           html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 12px; background-color: #ffffff;">
               <div style="border-bottom: 3px solid #006828; padding-bottom: 12px; margin-bottom: 20px;">
@@ -146,6 +180,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
               <p style="font-size: 14px; color: #333;"><strong>Campaña:</strong> ${jornada?.title || ""}</p>
               <p style="font-size: 14px; color: #333;"><strong>Ubicación:</strong> ${jornada?.address || jornada?.place || jornada?.state || ""}</p>
               <p style="font-size: 14px; color: #333;"><strong>Fecha:</strong> ${jornada?.date || ""}</p>
+              <p style="font-size: 14px; color: #333;"><strong>Tu horario:</strong> ${slotLabel} <span style="color:#777;">(llega 10 minutos antes)</span></p>
             </div>
           `,
         },
@@ -159,15 +194,35 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
             address: jornada?.address || jornada?.state || "",
             place: jornada?.place || "",
             title: jornada?.title || "",
+            hour: hourLabel,
+            appointmentSlot: slotLabel,
           }
         }
+      };
+
+      // Guarda todo y aparta el horario (1 cita por horario) en una sola transacción
+      await commitBooking({
+        slots: booking.hours.map((h) => ({ dayTripId: id, dayKey: selectedDay?.key || "", hour: h })),
+        folioCode,
+        appointment,
+        folio,
+        mail,
       });
 
       setGeneratedFolio(folioCode);
+      setConfirmedSlot(slotLabel);
       setSuccess(true);
       toast.success("¡Registro exitoso! Te esperamos en la campaña.");
       setForm({ name: "", phone: "", email: "", numberOfPatients: "1" });
+      setSelectedHour("");
+      setHourError(false);
     } catch (error) {
+      if (error instanceof SlotTakenError) {
+        setSelectedHour("");
+        setHourError(true);
+        toast.error("Alguien acaba de apartar ese horario. Por favor elige otro.");
+        return;
+      }
       console.error("Error registering appointment:", error);
       toast.error("Ocurrió un error. Por favor intenta de nuevo.");
     } finally {
@@ -177,16 +232,6 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white">
-      {/* Toast notifications */}
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          style: { background: "#1a1a1a", color: "#fff", border: "1px solid #333" },
-          success: { iconTheme: { primary: "#006828", secondary: "#fff" } },
-          error: { iconTheme: { primary: "#9B0000", secondary: "#fff" } },
-        }}
-      />
-
       <Header />
 
       {loading ? (
@@ -229,7 +274,10 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                   <span className="text-2xl">📅</span>
                   <div>
                     <p className="text-xs text-slate-500 uppercase tracking-widest">Fecha</p>
-                    <p className="text-white font-semibold">{jornada.date}</p>
+                    <p className="text-white font-semibold">
+                      {jornada.date}
+                      {jornada.endDate && jornada.endDate !== jornada.date ? ` al ${jornada.endDate}` : ""}
+                    </p>
                   </div>
                 </div>
                 
@@ -286,7 +334,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
             </motion.div>
 
             {/* Columna derecha: Formulario */}
-            <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
+            <motion.div ref={formCardRef} className="scroll-mt-24" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
               <div className="bg-[#161616] border-t-4 border-[#006828] p-8 md:p-10 rounded-3xl shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-40 h-40 bg-[#006828]/10 blur-3xl pointer-events-none" />
 
@@ -342,16 +390,30 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                           </div>
                           <p className="text-[10px] text-slate-500 mt-1">Presenta este código al llegar a tu consulta</p>
                         </div>
+
+                        {confirmedSlot && (
+                          <div className="px-6 pb-5 -mt-2">
+                            <div className="flex items-center gap-3 rounded-xl bg-[#006828]/10 border border-[#006828]/25 px-4 py-3 text-left">
+                              <span className="text-xl" aria-hidden>🕐</span>
+                              <div>
+                                <p className="text-[10px] font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
+                                <p className="text-sm font-semibold text-white first-letter:uppercase">{confirmedSlot}</p>
+                                <p className="text-[10px] text-slate-500">Llega 10 minutos antes</p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-                        Te hemos enviado un correo electrónico de confirmación. Asegúrate de revisar tu carpeta de spam si no lo recibes en unos minutos.
+                        📸 Toma una captura de este pase o guarda tu código de folio: lo vas a necesitar al llegar a tu consulta.
                       </div>
 
                       <button
                         onClick={() => {
                           setSuccess(false);
                           setGeneratedFolio("");
+                          setConfirmedSlot("");
                         }}
                         className="mt-2 px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full text-sm font-bold transition-colors shadow-[0_0_15px_rgba(0,104,40,0.3)]"
                       >
@@ -401,23 +463,32 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                           />
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                          <label className="text-sm font-medium text-slate-300">Número de pacientes</label>
-                          <select
-                            value={form.numberOfPatients}
-                            onChange={e => setForm({ ...form, numberOfPatients: e.target.value })}
-                            className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#006828] focus:ring-1 focus:ring-[#006828] transition-all appearance-none"
-                          >
-                            {[1, 2, 3, 4, 5].map(n => (
-                              <option key={n} value={n}>{n} {n === 1 ? "persona" : "personas"}</option>
-                            ))}
-                          </select>
-                        </div>
+                        <PeopleToggle
+                          value={Number(form.numberOfPatients)}
+                          onChange={(n) => setForm({ ...form, numberOfPatients: String(n) })}
+                        />
+
+                        <TimeSlotPicker
+                          campaignId={id}
+                          campaign={jornada}
+                          groupSize={Number(form.numberOfPatients)}
+                          selectedDayKey={selectedDay?.key || ""}
+                          selectedHour={selectedHour}
+                          onChangeDay={setSelectedDay}
+                          onChangeHour={(h) => {
+                            setSelectedHour(h);
+                            if (h) setHourError(false);
+                          }}
+                          error={hourError}
+                        />
 
                         {/* Info de la jornada dentro del form (readonly) */}
                         <div className="p-4 rounded-xl bg-[#006828]/10 border border-[#006828]/20 text-sm text-slate-300">
                           <p className="font-semibold text-[#4ade80] mb-1">{jornada.title}</p>
-                          <p>📅 {jornada.date} — 📍 {jornada.state}</p>
+                          <p>📅 {selectedDay && selectedHour ? selectedDay.longLabel.charAt(0).toUpperCase() + selectedDay.longLabel.slice(1) : jornada.date} — 📍 {jornada.state}</p>
+                          {selectedHour && (
+                            <p className="mt-1">🕐 Tu horario: <strong className="text-white">{describeBooking(selectedHour, Number(form.numberOfPatients)).slotText}</strong></p>
+                          )}
                         </div>
 
                         <button

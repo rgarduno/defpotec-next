@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { collection, query, where, getDocs, addDoc, setDoc, doc, serverTimestamp } from "firebase/firestore";
+import { useEffect, useRef, useState } from "react";
+import { collection, query, where, getDocs, serverTimestamp } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import { isValidEmail, isValidPhone } from "@/utils/validators";
 import { getContactTargetEmail } from "@/config/mailConfig";
+import TimeSlotPicker from "@/components/TimeSlotPicker";
+import PeopleToggle from "@/components/PeopleToggle";
+import { describeBooking, type CampaignDay } from "@/utils/timeSlots";
+import { commitBooking, SlotTakenError } from "@/utils/booking";
 
 function generateFolioCode(length: number = 5): string {
   const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -34,6 +38,9 @@ type DayTrip = {
   day?: number;
   month?: number;
   year?: number;
+  endDay?: number;
+  endMonth?: number;
+  endYear?: number;
 };
 
 type FormData = {
@@ -58,6 +65,25 @@ export default function CampaignsSection() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [generatedFolio, setGeneratedFolio] = useState("");
+  const [selectedDay, setSelectedDay] = useState<CampaignDay | null>(null);
+  const [selectedHour, setSelectedHour] = useState("");
+  const [hourError, setHourError] = useState(false);
+  const [confirmedSlot, setConfirmedSlot] = useState("");
+  const formCardRef = useRef<HTMLDivElement>(null);
+
+  // Scroll back to the digital pass after submitting so mobile users see it right away
+  useEffect(() => {
+    if (success) {
+      formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [success]);
+
+  // A different campaign has a different schedule/days: start the slot choice over.
+  useEffect(() => {
+    setSelectedDay(null);
+    setSelectedHour("");
+    setHourError(false);
+  }, [selectedCampaignId]);
 
   useEffect(() => {
     const fetchCampaigns = async () => {
@@ -104,13 +130,22 @@ export default function CampaignsSection() {
       toast.error("Por favor selecciona una campaña disponible.");
       return;
     }
+    if (!selectedHour) {
+      setHourError(true);
+      toast.error("Selecciona la hora a la que asistirás.");
+      return;
+    }
 
     setSubmitting(true);
     try {
       const folioCode = generateFolioCode(5);
+      const booking = describeBooking(selectedHour, Number(form.numberOfPatients || 1), selectedDay?.longLabel || "");
+      const hourLabel = booking.labels[0];
+      const slotLabel = booking.slotText;
+      const fallbackDay = typeof selectedJornada.day === "number" ? selectedJornada.day : (selectedJornada.date ? parseInt(selectedJornada.date.split(" ")[0]) || "" : "");
 
-      // 1. Guardar en appointments
-      await addDoc(collection(db, "appointments"), {
+      // 1. Datos para appointments
+      const appointment = {
         name: form.name.trim(),
         phoneNumber: form.phone.trim(),
         email: form.email.trim(),
@@ -119,35 +154,41 @@ export default function CampaignsSection() {
         jornadaTitle: selectedJornada.title || "",
         jornadaDate: selectedJornada.date || "",
         jornadaState: selectedJornada.state || "",
+        hour: selectedHour,
+        hours: booking.hours,
+        hourEnd: booking.endHour,
+        appointmentDay: selectedDay?.key || "",
         status: "pending",
         folioCode,
         createdAt: serverTimestamp(),
-      });
+      };
 
-      // 2. Guardar en folios para compatibilidad con panel de administración
-      await setDoc(doc(db, "folios", folioCode), {
+      // 2. Datos para folios (compatibilidad con panel de administración)
+      const folio = {
         name: form.name.trim(),
         cellphone: form.phone.trim(),
         email: form.email.trim(),
         dayTrip: selectedJornada.uuid,
         code: folioCode,
-        hour: "",
-        day: typeof selectedJornada.day === "number" ? selectedJornada.day : (selectedJornada.date ? parseInt(selectedJornada.date.split(" ")[0]) || "" : ""),
-        month: typeof selectedJornada.month === "number" ? selectedJornada.month : "",
-        year: typeof selectedJornada.year === "number" ? selectedJornada.year : "",
+        hour: selectedHour,
+        hours: booking.hours,
+        hourEnd: booking.endHour,
+        day: selectedDay ? selectedDay.day : fallbackDay,
+        month: selectedDay ? selectedDay.month : (typeof selectedJornada.month === "number" ? selectedJornada.month : ""),
+        year: selectedDay ? selectedDay.year : (typeof selectedJornada.year === "number" ? selectedJornada.year : ""),
         campaignTitle: selectedJornada.title || "",
         campaignDate: selectedJornada.date || "",
         active: true,
         numberOfPatients: Number(form.numberOfPatients || 1),
         createdAt: serverTimestamp(),
-      });
+      };
 
       // 3. Notificación de correo electrónico
-      await addDoc(collection(db, "mails"), {
+      const mail = {
         to: form.email.trim() || getContactTargetEmail(),
         message: {
           subject: `[Defpotec] Confirmación de Cita - Folio: ${folioCode}`,
-          text: `Hola ${form.name.trim()}, tu cita para "${selectedJornada.title}" ha sido registrada. Código de Folio: ${folioCode}`,
+          text: `Hola ${form.name.trim()}, tu cita para "${selectedJornada.title}" ha sido registrada para el ${slotLabel}. Código de Folio: ${folioCode}`,
           html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 12px; background-color: #ffffff;">
               <div style="border-bottom: 3px solid #006828; padding-bottom: 12px; margin-bottom: 20px;">
@@ -162,6 +203,7 @@ export default function CampaignsSection() {
               <p style="font-size: 14px; color: #333;"><strong>Campaña:</strong> ${selectedJornada.title}</p>
               <p style="font-size: 14px; color: #333;"><strong>Ubicación:</strong> ${selectedJornada.place || selectedJornada.state}</p>
               <p style="font-size: 14px; color: #333;"><strong>Fecha:</strong> ${selectedJornada.date}</p>
+              <p style="font-size: 14px; color: #333;"><strong>Tu horario:</strong> ${slotLabel} <span style="color:#777;">(llega 10 minutos antes)</span></p>
             </div>
           `,
         },
@@ -175,15 +217,35 @@ export default function CampaignsSection() {
             address: selectedJornada.address || selectedJornada.state || "",
             place: selectedJornada.place || "",
             title: selectedJornada.title || "",
+            hour: hourLabel,
+            appointmentSlot: slotLabel,
           }
         }
+      };
+
+      // Guarda todo y aparta el horario (1 cita por horario) en una sola transacción
+      await commitBooking({
+        slots: booking.hours.map((h) => ({ dayTripId: selectedJornada.uuid, dayKey: selectedDay?.key || "", hour: h })),
+        folioCode,
+        appointment,
+        folio,
+        mail,
       });
 
       setGeneratedFolio(folioCode);
+      setConfirmedSlot(slotLabel);
       setSuccess(true);
       toast.success("¡Registro exitoso! Te esperamos en la campaña.");
       setForm({ name: "", phone: "", email: "", numberOfPatients: "1" });
+      setSelectedHour("");
+      setHourError(false);
     } catch (error) {
+      if (error instanceof SlotTakenError) {
+        setSelectedHour("");
+        setHourError(true);
+        toast.error("Alguien acaba de apartar ese horario. Por favor elige otro.");
+        return;
+      }
       console.error("Error agendando cita desde Home:", error);
       toast.error("Ocurrió un error. Por favor intenta de nuevo.");
     } finally {
@@ -195,14 +257,6 @@ export default function CampaignsSection() {
 
   return (
     <section id="agendar-cita" className="w-full bg-[#0a0a0a] text-white py-24 relative overflow-hidden scroll-mt-20">
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          style: { background: "#1a1a1a", color: "#fff", border: "1px solid #333" },
-          success: { iconTheme: { primary: "#006828", secondary: "#fff" } },
-          error: { iconTheme: { primary: "#9B0000", secondary: "#fff" } },
-        }}
-      />
 
       {/* Grid background effect */}
       <div 
@@ -269,7 +323,7 @@ export default function CampaignsSection() {
           </div>
 
           {/* Columna Derecha: Formulario de Registro */}
-          <div>
+          <div ref={formCardRef} className="scroll-mt-24">
             <div className="bg-[#161616] border-t-4 border-[#006828] p-8 md:p-10 rounded-3xl shadow-2xl relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-[#006828]/10 blur-3xl pointer-events-none" />
               
@@ -322,12 +376,26 @@ export default function CampaignsSection() {
                         </div>
                         <p className="text-[10px] text-slate-500 mt-1">Presenta este código al llegar a tu consulta</p>
                       </div>
+
+                      {confirmedSlot && (
+                        <div className="px-6 pb-5 -mt-2">
+                          <div className="flex items-center gap-3 rounded-xl bg-[#006828]/10 border border-[#006828]/25 px-4 py-3 text-left">
+                            <span className="text-xl" aria-hidden>🕐</span>
+                            <div>
+                              <p className="text-[10px] font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
+                              <p className="text-sm font-semibold text-white first-letter:uppercase">{confirmedSlot}</p>
+                              <p className="text-[10px] text-slate-500">Llega 10 minutos antes</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <button
                       onClick={() => {
                         setSuccess(false);
                         setGeneratedFolio("");
+                        setConfirmedSlot("");
                       }}
                       className="mt-2 px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full text-sm font-bold transition-colors shadow-[0_0_15px_rgba(0,104,40,0.3)]"
                     >
@@ -404,20 +472,27 @@ export default function CampaignsSection() {
                         </select>
                       </div>
 
-                      <div className="flex flex-col gap-2">
-                        <label className="text-sm font-medium text-slate-300">Número de personas</label>
-                        <select 
-                          value={form.numberOfPatients}
-                          onChange={e => setForm({ ...form, numberOfPatients: e.target.value })}
-                          className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#006828] focus:ring-1 focus:ring-[#006828] transition-all cursor-pointer"
-                        >
-                          {[1, 2, 3, 4, 5].map(n => (
-                            <option key={n} value={n} className="bg-[#161616] text-white">
-                              {n} {n === 1 ? "persona" : "personas"}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <PeopleToggle
+                        value={Number(form.numberOfPatients || 1)}
+                        onChange={(n) => setForm({ ...form, numberOfPatients: String(n) })}
+                      />
+
+                      {selectedCampaign && (
+                        <TimeSlotPicker
+                          key={selectedCampaign.uuid}
+                          campaignId={selectedCampaign.uuid}
+                          campaign={selectedCampaign}
+                          groupSize={Number(form.numberOfPatients || 1)}
+                          selectedDayKey={selectedDay?.key || ""}
+                          selectedHour={selectedHour}
+                          onChangeDay={setSelectedDay}
+                          onChangeHour={(h) => {
+                            setSelectedHour(h);
+                            if (h) setHourError(false);
+                          }}
+                          error={hourError}
+                        />
+                      )}
 
                       <button 
                         type="submit" 

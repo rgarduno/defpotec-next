@@ -17,6 +17,7 @@ import {
 import { auth, db } from "@/firebase/config";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { SLOT_COLLECTION } from "@/utils/booking";
 
 const ADMIN_EMAILS = ["lx.garduno@gmail.com", "alosgar@gmail.com"];
 
@@ -92,6 +93,7 @@ export type Folio = {
   email: string;
   dayTrip: string;
   hour: string;
+  hourEnd?: string;
   day: string | number;
   month?: number;
   year?: number;
@@ -417,6 +419,14 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       });
       await Promise.all(deletePromises);
 
+      // 3. Free the campaign's booked time slots (best effort)
+      try {
+        const slotsSnap = await getDocs(query(collection(db, SLOT_COLLECTION), where("dayTripId", "==", campaignId)));
+        await Promise.all(slotsSnap.docs.map(s => deleteDoc(s.ref)));
+      } catch (slotErr) {
+        console.warn("No se pudieron liberar los horarios de la campaña:", slotErr);
+      }
+
       toast.success("Campaña y folios asociados eliminados correctamente.");
       triggerRefresh();
     } catch (err) {
@@ -551,6 +561,17 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
   const handleDeleteFolio = async (folioCode: string) => {
     try {
+      // 0. Remember the reserved time slots so they can be freed for someone else
+      let slotIds: string[] = [];
+      try {
+        const folioData = (await getDoc(doc(db, "folios", folioCode))).data();
+        slotIds = Array.isArray(folioData?.slotIds) && folioData.slotIds.length
+          ? folioData.slotIds
+          : folioData?.slotId ? [folioData.slotId] : [];
+      } catch {
+        // ignore: the folio may not exist anymore
+      }
+
       // 1. Delete from folios collection
       await deleteDoc(doc(db, "folios", folioCode));
 
@@ -562,6 +583,15 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         deletePromises.push(deleteDoc(doc(db, "appointments", docSnap.id)));
       });
       await Promise.all(deletePromises);
+
+      // 3. Free the time slots (best effort)
+      if (slotIds.length) {
+        try {
+          await Promise.all(slotIds.map(id => deleteDoc(doc(db, SLOT_COLLECTION, id))));
+        } catch (slotErr) {
+          console.warn("No se pudo liberar el horario:", slotErr);
+        }
+      }
 
       toast.success(`Cita con folio ${folioCode} eliminada correctamente.`);
       triggerRefresh();

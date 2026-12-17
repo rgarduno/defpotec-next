@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import toast, { Toaster } from "react-hot-toast";
 import Header from "@/components/Header";
+import { formatHourLabel, dayKeyToLongLabel, describeBooking } from "@/utils/timeSlots";
 
 type PatientAppointment = {
   id: string;
@@ -20,6 +21,8 @@ type PatientAppointment = {
   jornadaDate: string;
   jornadaState: string;
   folioCode: string;
+  hour?: string;
+  appointmentDay?: string;
   status: string;
   createdAt: any;
 };
@@ -290,6 +293,34 @@ export default function PacientePage() {
                           <span>📅 Fecha:</span>
                           <strong className="text-white">{appointment.jornadaDate}</strong>
                         </p>
+
+                        {appointment.hour ? (
+                          <div className="mt-3 inline-flex items-center gap-3 rounded-xl bg-[#006828]/15 border border-[#006828]/35 px-4 py-2.5">
+                            <span className="text-2xl" aria-hidden>🕐</span>
+                            <div>
+                              <p className="text-[10px] font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
+                              <p className="text-base font-bold text-white first-letter:uppercase">
+                                {dayKeyToLongLabel(appointment.appointmentDay)
+                                  ? `${dayKeyToLongLabel(appointment.appointmentDay)}, `
+                                  : ""}
+                                {formatHourLabel(appointment.hour)}
+                              </p>
+                              {appointment.numberOfPatients >= 2 && (
+                                <p className="text-xs text-slate-300 mt-0.5">
+                                  {describeBooking(appointment.hour, appointment.numberOfPatients).labels
+                                    .map((l, i) => `Persona ${i + 1}: ${l}`)
+                                    .join(" · ")}
+                                </p>
+                              )}
+                              <p className="text-[10px] text-slate-400">Llega 10 minutos antes</p>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-slate-400 mt-1 flex items-center gap-1.5">
+                            <span>🕐 Horario:</span>
+                            <span className="text-slate-300">Llega dentro del horario de la jornada</span>
+                          </p>
+                        )}
                       </div>
 
                       <div className="text-xs text-slate-500">

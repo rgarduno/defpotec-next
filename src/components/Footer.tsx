@@ -37,7 +37,15 @@ export default function Footer() {
 
   return (
     <footer className="w-full bg-[#0a0a0a] text-slate-400 border-t border-white/10 pt-16 pb-8 px-6 md:px-12 mt-auto">
-      <Toaster position="bottom-right" toastOptions={{ duration: 4000 }} />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 4000,
+          style: { background: "#1a1a1a", color: "#fff", border: "1px solid #333" },
+          success: { iconTheme: { primary: "#006828", secondary: "#fff" } },
+          error: { iconTheme: { primary: "#9B0000", secondary: "#fff" } },
+        }}
+      />
       <div className="container mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
         
         {/* Columna 1: Branding */}
