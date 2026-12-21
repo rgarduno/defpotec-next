@@ -40,6 +40,63 @@ function resolveMapsHref(payload: AppointmentEmailPayload): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryParts.join(", "))}`;
 }
 
+function renderPromoBannerHtml(): string {
+  const bannerUrl = EMAIL_PROMO_BANNER.enabled ? buildBannerTrackingUrl(EMAIL_PROMO_BANNER) : "";
+  if (!EMAIL_PROMO_BANNER.enabled || !bannerUrl) return "";
+
+  const bannerLogoUrl =
+    EMAIL_PROMO_BANNER.logoUrl && /^https?:\/\//i.test(EMAIL_PROMO_BANNER.logoUrl.trim())
+      ? EMAIL_PROMO_BANNER.logoUrl.trim()
+      : "";
+
+  return `
+      <tr>
+        <td style="padding: 0 28px 24px 28px;">
+          <table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
+            <tr>
+              <td style="padding-top: 18px;">
+                <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0f172a; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b;">
+                  <tr>
+                    <td style="padding: 20px 22px;">
+                      ${
+                        bannerLogoUrl
+                          ? `<p style="margin: 0 0 12px 0;">
+                              <img src="${escapeHtml(bannerLogoUrl)}" alt="${escapeHtml(EMAIL_PROMO_BANNER.appName)}" height="28" style="display: block; height: 28px; width: auto; border: 0;" />
+                            </p>`
+                          : ""
+                      }
+                      <p style="margin: 0 0 8px 0;">
+                        <span style="display: inline-block; background-color: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; padding: 3px 9px; border-radius: 999px;">
+                          📄 ${escapeHtml(EMAIL_PROMO_BANNER.eyebrow)}
+                        </span>
+                      </p>
+                      <p style="margin: 0 0 6px 0; font-size: 16px; font-weight: 800; line-height: 1.35; color: #ffffff;">
+                        ${escapeHtml(EMAIL_PROMO_BANNER.headline)}
+                      </p>
+                      <p style="margin: 0 0 14px 0; font-size: 13px; line-height: 1.55; color: #cbd5e1;">
+                        ${escapeHtml(EMAIL_PROMO_BANNER.description)}
+                      </p>
+                      ${
+                        EMAIL_PROMO_BANNER.promoCode
+                          ? `<p style="margin: 0 0 14px 0; font-size: 12px; color: #94a3b8;">
+                              Usa el código: <strong style="color: #38bdf8; font-family: 'Courier New', Courier, monospace; letter-spacing: 1px;">${escapeHtml(EMAIL_PROMO_BANNER.promoCode)}</strong>
+                            </p>`
+                          : ""
+                      }
+                      <a href="${escapeHtml(bannerUrl)}" target="_blank" rel="noopener noreferrer"
+                         style="display: inline-block; background-color: #ffffff; color: #0f172a; text-decoration: none; font-weight: 700; font-size: 13px; padding: 10px 18px; border-radius: 8px;">
+                        ${escapeHtml(EMAIL_PROMO_BANNER.ctaLabel)}
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>`;
+}
+
 export function buildAppointmentConfirmationEmail(payload: AppointmentEmailPayload): {
   subject: string;
   text: string;
@@ -126,60 +183,7 @@ export function buildAppointmentConfirmationEmail(payload: AppointmentEmailPaylo
       </tr>`
     : "";
 
-  const bannerUrl = EMAIL_PROMO_BANNER.enabled ? buildBannerTrackingUrl(EMAIL_PROMO_BANNER) : "";
-  const bannerLogoUrl =
-    EMAIL_PROMO_BANNER.logoUrl && /^https?:\/\//i.test(EMAIL_PROMO_BANNER.logoUrl.trim())
-      ? EMAIL_PROMO_BANNER.logoUrl.trim()
-      : "";
-  const promoBannerHtml =
-    EMAIL_PROMO_BANNER.enabled && bannerUrl
-      ? `
-      <tr>
-        <td style="padding: 0 28px 24px 28px;">
-          <table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
-            <tr>
-              <td style="padding-top: 18px;">
-                <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0f172a; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b;">
-                  <tr>
-                    <td style="padding: 20px 22px;">
-                      ${
-                        bannerLogoUrl
-                          ? `<p style="margin: 0 0 12px 0;">
-                              <img src="${escapeHtml(bannerLogoUrl)}" alt="${escapeHtml(EMAIL_PROMO_BANNER.appName)}" height="28" style="display: block; height: 28px; width: auto; border: 0;" />
-                            </p>`
-                          : ""
-                      }
-                      <p style="margin: 0 0 8px 0;">
-                        <span style="display: inline-block; background-color: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; padding: 3px 9px; border-radius: 999px;">
-                          📄 ${escapeHtml(EMAIL_PROMO_BANNER.eyebrow)}
-                        </span>
-                      </p>
-                      <p style="margin: 0 0 6px 0; font-size: 16px; font-weight: 800; line-height: 1.35; color: #ffffff;">
-                        ${escapeHtml(EMAIL_PROMO_BANNER.headline)}
-                      </p>
-                      <p style="margin: 0 0 14px 0; font-size: 13px; line-height: 1.55; color: #cbd5e1;">
-                        ${escapeHtml(EMAIL_PROMO_BANNER.description)}
-                      </p>
-                      ${
-                        EMAIL_PROMO_BANNER.promoCode
-                          ? `<p style="margin: 0 0 14px 0; font-size: 12px; color: #94a3b8;">
-                              Usa el código: <strong style="color: #38bdf8; font-family: 'Courier New', Courier, monospace; letter-spacing: 1px;">${escapeHtml(EMAIL_PROMO_BANNER.promoCode)}</strong>
-                            </p>`
-                          : ""
-                      }
-                      <a href="${escapeHtml(bannerUrl)}" target="_blank" rel="noopener noreferrer"
-                         style="display: inline-block; background-color: #ffffff; color: #0f172a; text-decoration: none; font-weight: 700; font-size: 13px; padding: 10px 18px; border-radius: 8px;">
-                        ${escapeHtml(EMAIL_PROMO_BANNER.ctaLabel)}
-                      </a>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>`
-      : "";
+  const promoBannerHtml = renderPromoBannerHtml();
 
   const html = `<!DOCTYPE html>
 <html lang="es">
@@ -343,5 +347,239 @@ export function buildAppointmentConfirmationEmail(payload: AppointmentEmailPaylo
     subject,
     text: textLines.join("\n"),
     html,
+  };
+}
+
+export type CampaignReturnEmailPayload = {
+  recipientEmail: string;
+  recipientName?: string;
+  campaignId: string;
+  campaignTitle: string;
+  campaignDate: string;
+  campaignEndDate?: string;
+  time?: string;
+  place?: string;
+  address?: string;
+  municipality?: string;
+  state?: string;
+  mapsUrl?: string;
+  baseUrl?: string;
+};
+
+export function buildCampaignReturnEmail(payload: CampaignReturnEmailPayload): {
+  subject: string;
+  text: string;
+  html: string;
+  unsubscribeUrl: string;
+  unsubscribeApiUrl: string;
+} {
+  const baseUrl = (payload.baseUrl || "https://defpotecmx.com").replace(/\/+$/, "");
+  const bookingUrl = `${baseUrl}/jornada/${encodeURIComponent(payload.campaignId)}`;
+  const unsubscribeUrl = `${baseUrl}/baja?email=${encodeURIComponent(payload.recipientEmail)}`;
+  const unsubscribeApiUrl = `${baseUrl}/api/unsubscribe?email=${encodeURIComponent(payload.recipientEmail)}`;
+
+  const rawLocation = payload.municipality || payload.place || payload.state || "tu ciudad";
+  const dateDisplay =
+    payload.campaignEndDate && payload.campaignEndDate !== payload.campaignDate
+      ? `${payload.campaignDate} al ${payload.campaignEndDate}`
+      : payload.campaignDate;
+
+  const firstName = (payload.recipientName || "").trim().split(/\s+/)[0] || "";
+  const greeting = firstName ? `Hola ${escapeHtml(firstName)},` : "¡Hola!";
+
+  const safeLocation = escapeHtml(rawLocation);
+  const safeTitle = escapeHtml(payload.campaignTitle || "Jornada por la Salud Visual");
+  const safeDate = escapeHtml(dateDisplay || "");
+  const safeTime = escapeHtml(payload.time || "");
+  const safePlace = escapeHtml(payload.place || "");
+  const safeAddress = escapeHtml(payload.address || "");
+  const safeState = escapeHtml([payload.municipality, payload.state].filter(Boolean).join(", "));
+
+  const mapsHref = resolveMapsHref({
+    name: "",
+    folioCode: "",
+    campaignTitle: payload.campaignTitle,
+    campaignDate: payload.campaignDate,
+    place: payload.place,
+    address: payload.address,
+    municipality: payload.municipality,
+    state: payload.state,
+    mapsUrl: payload.mapsUrl,
+    numberOfPatients: 1,
+    selectedHour: "",
+  });
+
+  const subject = `¡Volvemos a ${rawLocation}! Aparta tu horario en Defpotec MX`;
+  const promoBannerHtml = renderPromoBannerHtml();
+
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+  <table width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f3f4f6" style="padding: 24px 12px;">
+    <tr>
+      <td align="center">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e5e7eb;">
+          <!-- Brand Header -->
+          <tr>
+            <td style="background-color: #0a0a0a; padding: 24px 28px; text-align: center; border-bottom: 4px solid #006828;">
+              <div style="display: inline-block;">
+                <div style="height: 3px; background-color: #006828; margin-bottom: 6px;"></div>
+                <span style="font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #ffffff;">DEFPOTEC MX</span>
+                <div style="height: 3px; background-color: #9B0000; margin-top: 6px;"></div>
+              </div>
+              <p style="margin: 10px 0 0 0; font-size: 13px; color: #4ade80; font-weight: 600;">¡Regresamos a ${safeLocation}!</p>
+            </td>
+          </tr>
+
+          <!-- Greeting & Message -->
+          <tr>
+            <td style="padding: 26px 28px 18px 28px;">
+              <p style="margin: 0 0 10px 0; font-size: 18px; font-weight: 700; color: #111827;">
+                ${greeting}
+              </p>
+              <p style="margin: 0 0 12px 0; font-size: 14px; line-height: 1.65; color: #374151;">
+                Como ya nos visitaste anteriormente, queremos avisarte que <strong>regresamos a ${safePlace || safeLocation}</strong> con nuestra nueva Jornada de Salud Visual.
+              </p>
+              <p style="margin: 0; font-size: 14px; line-height: 1.65; color: #374151;">
+                Es el momento ideal para revisar tu graduación, renovar tus lentes o traer a tu familia. Ahora puedes <strong>elegir tu horario exacto</strong> para que te atendamos sin esperas.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Campaign Details Card -->
+          <tr>
+            <td style="padding: 0 28px 20px 28px;">
+              <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;">
+                <tr>
+                  <td style="padding: 18px 20px;">
+                    <p style="margin: 0 0 10px 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #006828;">
+                      📅 Próxima Jornada
+                    </p>
+                    <p style="margin: 0 0 10px 0; font-size: 17px; font-weight: 800; color: #111827;">
+                      ${safeTitle}
+                    </p>
+                    <table width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 14px; color: #1f2937;">
+                      ${
+                        safeDate
+                          ? `<tr>
+                              <td style="padding: 4px 0; color: #4b5563; width: 120px; vertical-align: top;">Fecha:</td>
+                              <td style="padding: 4px 0; font-weight: 700;">${safeDate}</td>
+                            </tr>`
+                          : ""
+                      }
+                      ${
+                        safeTime
+                          ? `<tr>
+                              <td style="padding: 4px 0; color: #4b5563; vertical-align: top;">Horario:</td>
+                              <td style="padding: 4px 0; font-weight: 600;">${safeTime}</td>
+                            </tr>`
+                          : ""
+                      }
+                      ${
+                        safePlace
+                          ? `<tr>
+                              <td style="padding: 4px 0; color: #4b5563; vertical-align: top;">Lugar:</td>
+                              <td style="padding: 4px 0; font-weight: 600;">${safePlace}</td>
+                            </tr>`
+                          : ""
+                      }
+                      ${
+                        safeAddress
+                          ? `<tr>
+                              <td style="padding: 4px 0; color: #4b5563; vertical-align: top;">Dirección:</td>
+                              <td style="padding: 4px 0;">${safeAddress}</td>
+                            </tr>`
+                          : ""
+                      }
+                      ${
+                        safeState
+                          ? `<tr>
+                              <td style="padding: 4px 0; color: #4b5563; vertical-align: top;">Ubicación:</td>
+                              <td style="padding: 4px 0;">${safeState}</td>
+                            </tr>`
+                          : ""
+                      }
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Primary CTA -->
+          <tr>
+            <td align="center" style="padding: 4px 28px 16px 28px;">
+              <a href="${escapeHtml(bookingUrl)}" target="_blank" rel="noopener noreferrer"
+                 style="display: inline-block; background-color: #006828; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 16px; padding: 15px 30px; border-radius: 10px;">
+                📅 Apartar mi horario ahora →
+              </a>
+              ${
+                mapsHref
+                  ? `<p style="margin: 12px 0 0 0; font-size: 13px;">
+                      <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer" style="color: #006828; font-weight: 600; text-decoration: underline;">
+                        📍 Ver ubicación en Google Maps
+                      </a>
+                    </p>`
+                  : ""
+              }
+            </td>
+          </tr>
+
+          <!-- Discreet Partner Promo Banner (controlled by EMAIL_PROMO_BANNER.enabled) -->
+          ${promoBannerHtml}
+
+          <!-- Footer + Unsubscribe -->
+          <tr>
+            <td style="background-color: #f9fafb; border-top: 1px solid #e5e7eb; padding: 18px 28px; text-align: center;">
+              <p style="margin: 0 0 6px 0; font-size: 12px; color: #6b7280;">
+                ¿Tienes dudas? Escríbenos por WhatsApp al <strong>55 2897 3384</strong>
+              </p>
+              <p style="margin: 0 0 10px 0; font-size: 11px; color: #9ca3af;">
+                Recibiste este correo porque agendaste anteriormente una consulta visual con DEFPOTEC MX.
+              </p>
+              <p style="margin: 0; font-size: 11px; color: #9ca3af;">
+                <a href="${escapeHtml(unsubscribeUrl)}" target="_blank" rel="noopener noreferrer" style="color: #6b7280; text-decoration: underline;">
+                  Dejar de recibir avisos de nuevas jornadas
+                </a>
+                &nbsp;·&nbsp; © ${new Date().getFullYear()} DEFPOTEC MX
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const textLines = [
+    `DEFPOTEC MX - ¡Volvemos a ${rawLocation}!`,
+    ``,
+    firstName ? `Hola ${firstName},` : `¡Hola!`,
+    `Como ya nos visitaste anteriormente, queremos avisarte que regresamos a ${payload.place || rawLocation} con nuestra nueva Jornada de Salud Visual.`,
+    ``,
+    `Campaña: ${payload.campaignTitle || "Jornada por la Salud Visual"}`,
+    dateDisplay ? `Fecha: ${dateDisplay}` : "",
+    payload.time ? `Horario: ${payload.time}` : "",
+    payload.place ? `Lugar: ${payload.place}` : "",
+    payload.address ? `Dirección: ${payload.address}` : "",
+    ``,
+    `Aparta tu horario aquí: ${bookingUrl}`,
+    mapsHref ? `Cómo llegar: ${mapsHref}` : "",
+    ``,
+    `¿Ya no deseas recibir avisos de nuevas jornadas? Date de baja aquí: ${unsubscribeUrl}`,
+  ].filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""));
+
+  return {
+    subject,
+    text: textLines.join("\n"),
+    html,
+    unsubscribeUrl,
+    unsubscribeApiUrl,
   };
 }

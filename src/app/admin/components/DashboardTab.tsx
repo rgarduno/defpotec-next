@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAdmin, DayTrip, DBUser } from "../context/AdminContext";
 import CampaignModal from "./CampaignModal";
 import PatientsModal from "./PatientsModal";
+import NotifyPatientsModal from "./NotifyPatientsModal";
 import ConfirmModal from "./ConfirmModal";
 import { useSortableData, SortIcon } from "../../../hooks/useSortableData";
 import { formatDateStr } from "../../../utils/dateFormatter";
@@ -39,8 +40,10 @@ export default function DashboardTab() {
   // Local state for modals
   const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
   const [isPatientsModalOpen, setIsPatientsModalOpen] = useState(false);
+  const [isNotifyModalOpen, setIsNotifyModalOpen] = useState(false);
   const [selectedCampaignForModal, setSelectedCampaignForModal] = useState<DayTrip | null>(null);
   const [selectedCampaignForPatients, setSelectedCampaignForPatients] = useState<DayTrip | null>(null);
+  const [selectedCampaignForNotify, setSelectedCampaignForNotify] = useState<DayTrip | null>(null);
   const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [campaignToDelete, setCampaignToDelete] = useState<DayTrip | null>(null);
@@ -326,6 +329,16 @@ export default function DashboardTab() {
                         <div className="flex gap-2 justify-center items-center">
                           <button
                             onClick={() => {
+                              setSelectedCampaignForNotify(c);
+                              setIsNotifyModalOpen(true);
+                            }}
+                            className="px-3 py-1 bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-full transition-all border border-[#006828]/35 cursor-pointer"
+                            title="Avisar por correo a pacientes anteriores de esta zona"
+                          >
+                            📣 Avisar
+                          </button>
+                          <button
+                            onClick={() => {
                               setSelectedCampaignForPatients(c);
                               setIsPatientsModalOpen(true);
                             }}
@@ -413,6 +426,16 @@ export default function DashboardTab() {
                         <div className="flex gap-2 justify-center items-center">
                           <button
                             onClick={() => {
+                              setSelectedCampaignForNotify(c);
+                              setIsNotifyModalOpen(true);
+                            }}
+                            className="px-3 py-1 bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-full transition-all border border-[#006828]/35 cursor-pointer"
+                            title="Avisar por correo a pacientes anteriores de esta zona"
+                          >
+                            📣 Avisar
+                          </button>
+                          <button
+                            onClick={() => {
                               setSelectedCampaignForPatients(c);
                               setIsPatientsModalOpen(true);
                             }}
@@ -470,6 +493,16 @@ export default function DashboardTab() {
               setSelectedCampaignForPatients(null);
             }}
             campaign={selectedCampaignForPatients}
+          />
+        )}
+        {isNotifyModalOpen && selectedCampaignForNotify && (
+          <NotifyPatientsModal
+            isOpen={isNotifyModalOpen}
+            onClose={() => {
+              setIsNotifyModalOpen(false);
+              setSelectedCampaignForNotify(null);
+            }}
+            campaign={selectedCampaignForNotify}
           />
         )}
         {isConfirmOpen && campaignToDelete && (
