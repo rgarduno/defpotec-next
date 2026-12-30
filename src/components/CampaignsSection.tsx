@@ -287,7 +287,7 @@ export default function CampaignsSection() {
       <div className="container mx-auto px-6 lg:px-16 relative z-10">
         
         {/* Header de la sección */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
+        <div className="text-center max-w-3xl mx-auto mb-12 lg:mb-16">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#006828]/50 bg-[#006828]/20 text-[#4ade80] text-xs md:text-sm font-bold uppercase tracking-wider mb-4 shadow-[0_0_15px_rgba(0,104,40,0.3)]">
             <span>📅</span>
             <span>Agendar Examen Visual</span>
@@ -298,6 +298,13 @@ export default function CampaignsSection() {
           <p className="text-slate-300 text-lg leading-relaxed">
             Selecciona la locación de la campaña más cercana en el formulario y completa tus datos para asegurar tu lugar sin costo de traslado.
           </p>
+          <button
+            type="button"
+            onClick={() => formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className="lg:hidden mt-6 w-full min-h-[48px] bg-[#006828] hover:bg-[#00501f] text-white font-bold text-base rounded-xl px-5 py-3.5 flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,104,40,0.35)] border border-[#4ade80]/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+          >
+            📅 Ir al formulario de registro ↓
+          </button>
         </div>
 
         {/* Layout de 2 columnas */}
@@ -369,9 +376,9 @@ export default function CampaignsSection() {
                       <div className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 rounded-l-full bg-[#161616] border-l border-y border-white/10" />
                       
                       <div className="bg-[#006828]/10 px-6 py-4 border-b border-dashed border-white/10 text-left">
-                        <p className="text-[10px] font-bold text-[#4ade80] uppercase tracking-widest mb-1">Pase Digital</p>
+                        <p className="text-xs font-bold text-[#4ade80] uppercase tracking-widest mb-1">Pase Digital</p>
                         <h4 className="text-sm font-bold text-white truncate">{selectedCampaign?.title}</h4>
-                        <p className="text-xs text-slate-500">{selectedCampaign?.state}</p>
+                        <p className="text-xs text-slate-400">{selectedCampaign?.state}</p>
                       </div>
 
                       <div className="px-6 py-6 flex flex-col items-center gap-2">
@@ -381,17 +388,23 @@ export default function CampaignsSection() {
                             {generatedFolio}
                           </span>
                           <button
-                            onClick={() => {
-                              navigator.clipboard.writeText(generatedFolio);
-                              toast.success("¡Código copiado al portapapeles!");
+                            type="button"
+                            aria-label="Copiar código de folio"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(generatedFolio);
+                                toast.success("¡Código copiado al portapapeles!");
+                              } catch {
+                                toast.error("No se pudo copiar el código.");
+                              }
                             }}
-                            className="p-1.5 rounded-lg bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white transition-colors"
+                            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-white/5 hover:bg-[#006828] text-slate-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                             title="Copiar código"
                           >
                             📋
                           </button>
                         </div>
-                        <p className="text-[10px] text-slate-500 mt-1">Presenta este código al llegar a tu consulta</p>
+                        <p className="text-xs text-slate-300 mt-1">Presenta este código al llegar a tu consulta</p>
                       </div>
 
                       {confirmedSlot && (
@@ -399,34 +412,35 @@ export default function CampaignsSection() {
                           <div className="flex items-center gap-3 rounded-xl bg-[#006828]/10 border border-[#006828]/25 px-4 py-3 text-left">
                             <span className="text-xl" aria-hidden>🕐</span>
                             <div>
-                              <p className="text-[10px] font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
+                              <p className="text-xs font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
                               <p className="text-sm font-semibold text-white first-letter:uppercase">{confirmedSlot}</p>
-                              <p className="text-[10px] text-slate-500">Llega 10 minutos antes</p>
+                              <p className="text-xs text-slate-300">Llega 10 minutos antes</p>
                             </div>
                           </div>
                         </div>
                       )}
                     </div>
 
-                    <div className="text-xs text-slate-400 leading-relaxed max-w-xs mx-auto flex flex-col gap-1.5">
+                    <div className="text-xs text-slate-300 leading-relaxed max-w-xs mx-auto flex flex-col gap-1.5">
                       {emailSentTo && (
                         <p className="text-[#4ade80]">
                           📧 Te enviamos tu pase digital a <strong>{emailSentTo}</strong> (revisa también spam).
                         </p>
                       )}
-                      <p className="text-slate-500">
+                      <p className="text-slate-300">
                         📸 Toma una captura de este pase o guarda tu código de folio: lo vas a necesitar al llegar a tu consulta.
                       </p>
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setSuccess(false);
                         setGeneratedFolio("");
                         setConfirmedSlot("");
                         setEmailSentTo("");
                       }}
-                      className="mt-2 px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full text-sm font-bold transition-colors shadow-[0_0_15px_rgba(0,104,40,0.3)]"
+                      className="mt-2 min-h-[44px] px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full text-sm font-bold transition-colors shadow-[0_0_15px_rgba(0,104,40,0.3)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                     >
                       Registrar otra cita
                     </button>
@@ -438,59 +452,69 @@ export default function CampaignsSection() {
                     
                     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                       <div className="flex flex-col gap-2">
-                        <label className="text-sm font-medium text-slate-300">
-                          Nombre Completo <span className="text-[#9B0000]">*</span>
+                        <label htmlFor="campaign-name" className="text-sm font-medium text-slate-300">
+                          Nombre Completo <span className="text-red-400">*</span>
                         </label>
                         <input 
+                          id="campaign-name"
                           type="text" 
+                          autoComplete="name"
                           placeholder="Escribe tu nombre" 
                           value={form.name}
                           onChange={e => setForm({ ...form, name: e.target.value })}
-                          className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] focus:ring-1 focus:ring-[#006828] transition-all"
+                          className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-all"
                           required
                         />
                       </div>
 
                       <div className="flex flex-col gap-2">
-                        <label className="text-sm font-medium text-slate-300">
-                          Teléfono / WhatsApp <span className="text-[#9B0000]">*</span>
+                        <label htmlFor="campaign-phone" className="text-sm font-medium text-slate-300">
+                          Teléfono / WhatsApp <span className="text-red-400">*</span>
                         </label>
                         <input 
+                          id="campaign-phone"
                           type="tel" 
+                          inputMode="numeric"
+                          autoComplete="tel"
+                          maxLength={10}
                           placeholder="Ej. 5512345678" 
                           value={form.phone}
                           onChange={e => setForm({ ...form, phone: e.target.value })}
-                          className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] focus:ring-1 focus:ring-[#006828] transition-all"
+                          className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-all"
                           required
                         />
+                        <p className="text-xs text-slate-400">10 dígitos (sin espacios ni guiones)</p>
                       </div>
 
                       <div className="flex flex-col gap-2">
-                        <label className="text-sm font-medium text-slate-300">Correo electrónico</label>
+                        <label htmlFor="campaign-email" className="text-sm font-medium text-slate-300">Correo electrónico</label>
                         <input 
+                          id="campaign-email"
                           type="email" 
+                          autoComplete="email"
                           placeholder="tu@correo.com" 
                           value={form.email}
                           onChange={e => setForm({ ...form, email: e.target.value })}
-                          className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] focus:ring-1 focus:ring-[#006828] transition-all"
+                          className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-all"
                         />
                       </div>
 
                       <div className="flex flex-col gap-2">
-                        <label className="text-sm font-medium text-slate-300">
-                          Campaña y Ubicación <span className="text-[#9B0000]">*</span>
+                        <label htmlFor="campaign-select" className="text-sm font-medium text-slate-300">
+                          Campaña y Ubicación <span className="text-red-400">*</span>
                         </label>
                         <select 
-                          className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#006828] focus:ring-1 focus:ring-[#006828] transition-all cursor-pointer"
+                          id="campaign-select"
+                          className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-all cursor-pointer"
                           value={selectedCampaignId}
                           onChange={e => setSelectedCampaignId(e.target.value)}
                           disabled={loadingCampaigns || campaigns.length === 0}
                           required
                         >
                           {loadingCampaigns ? (
-                            <option value="" disabled className="text-slate-600">Cargando locaciones disponibles...</option>
+                            <option value="" disabled className="text-slate-400">Cargando locaciones disponibles...</option>
                           ) : campaigns.length === 0 ? (
-                            <option value="" disabled className="text-slate-600">No hay campañas activas actualmente</option>
+                            <option value="" disabled className="text-slate-400">No hay campañas activas actualmente</option>
                           ) : (
                             campaigns.map((c) => (
                               <option key={c.uuid} value={c.uuid} className="bg-[#161616] text-white py-2">
@@ -526,7 +550,7 @@ export default function CampaignsSection() {
                       <button 
                         type="submit" 
                         disabled={submitting || loadingCampaigns || campaigns.length === 0}
-                        className="mt-4 w-full bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition-colors shadow-[0_0_20px_rgba(0,104,40,0.3)] flex items-center justify-center gap-2"
+                        className="mt-4 w-full bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition-colors shadow-[0_0_20px_rgba(0,104,40,0.3)] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                       >
                         {submitting ? (
                           <>

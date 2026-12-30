@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { collection, getDocs, deleteDoc, doc, query, orderBy, onSnapshot } from "firebase/firestore";
+import { collection, deleteDoc, doc, query, limit, onSnapshot } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import { motion, AnimatePresence } from "framer-motion";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import ConfirmModal from "./ConfirmModal";
 import { exportToCsvData } from "@/utils/exportToCsv";
 
@@ -56,8 +56,8 @@ export default function MailsTab() {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    // Listen to real-time updates on `mails` collection
-    const q = query(collection(db, "mails"));
+    // Listen to real-time updates on `mails` collection (capped at 50 most recent)
+    const q = query(collection(db, "mails"), limit(50));
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
@@ -171,6 +171,17 @@ export default function MailsTab() {
     toast.success("Exportación CSV generada con éxito.");
   };
 
+  useEffect(() => {
+    if (!selectedMail) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isConfirmOpen) {
+        setSelectedMail(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedMail, isConfirmOpen]);
+
   // Count metrics
   const totalCount = mails.length;
   const contactCount = mails.filter(m => m.template?.name === "Contact" || m.message?.subject?.includes("Contacto")).length;
@@ -179,107 +190,115 @@ export default function MailsTab() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          style: { background: "#1a1a1a", color: "#fff", border: "1px solid #333" },
-          success: { iconTheme: { primary: "#006828", secondary: "#fff" } },
-          error: { iconTheme: { primary: "#9B0000", secondary: "#fff" } },
-        }}
-      />
-
       {/* Header & Title */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <span>✉️</span> Mensajes y Notificaciones
+            <span aria-hidden="true">✉️</span> Mensajes y Notificaciones
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Bandeja de mensajes de contacto y notificaciones enviadas a pacientes.
+            Bandeja de mensajes de contacto y notificaciones enviadas a pacientes (últimos 50).
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleExportCsv}
-          className="px-5 py-2.5 rounded-xl bg-[#006828] hover:bg-[#00501f] text-white text-sm font-bold transition-all shadow-[0_0_15px_rgba(0,104,40,0.3)] flex items-center justify-center gap-2 self-start md:self-auto cursor-pointer"
+          className="px-5 min-h-[44px] sm:min-h-[40px] rounded-xl bg-[#006828] hover:bg-[#00501f] text-white text-sm font-bold transition-all shadow-[0_0_15px_rgba(0,104,40,0.3)] flex items-center justify-center gap-2 self-start md:self-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
         >
-          <span>📥</span> Exportar CSV
+          <span aria-hidden="true">📥</span> Exportar CSV
         </button>
       </div>
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div 
+        <button
+          type="button"
+          aria-pressed={filterCategory === "all"}
           onClick={() => setFilterCategory("all")}
-          className={`p-5 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-5 rounded-2xl border transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
             filterCategory === "all" ? "bg-[#006828]/20 border-[#006828]" : "bg-[#111] border-white/10 hover:border-white/20"
           }`}
         >
           <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Mensajes</p>
           <p className="text-3xl font-black text-white mt-1">{totalCount}</p>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
+          aria-pressed={filterCategory === "contact"}
           onClick={() => setFilterCategory("contact")}
-          className={`p-5 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-5 rounded-2xl border transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
             filterCategory === "contact" ? "bg-[#006828]/20 border-[#006828]" : "bg-[#111] border-white/10 hover:border-white/20"
           }`}
         >
           <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Formularios de Contacto</p>
           <p className="text-3xl font-black text-[#4ade80] mt-1">{contactCount}</p>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
+          aria-pressed={filterCategory === "folio"}
           onClick={() => setFilterCategory("folio")}
-          className={`p-5 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-5 rounded-2xl border transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
             filterCategory === "folio" ? "bg-[#006828]/20 border-[#006828]" : "bg-[#111] border-white/10 hover:border-white/20"
           }`}
         >
           <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Folios de Citas</p>
           <p className="text-3xl font-black text-blue-400 mt-1">{folioCount}</p>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
+          aria-pressed={filterCategory === "error"}
           onClick={() => setFilterCategory("error")}
-          className={`p-5 rounded-2xl border transition-all cursor-pointer ${
+          className={`p-5 rounded-2xl border transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
             filterCategory === "error" ? "bg-[#9B0000]/20 border-[#9B0000]" : "bg-[#111] border-white/10 hover:border-white/20"
           }`}
         >
           <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Errores de Envío</p>
           <p className="text-3xl font-black text-[#ef4444] mt-1">{errorCount}</p>
-        </div>
+        </button>
       </div>
 
       {/* Filters & Search */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-[#111] p-4 rounded-2xl border border-white/10">
         <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
           <button
+            type="button"
+            aria-pressed={filterCategory === "all"}
             onClick={() => setFilterCategory("all")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`px-4 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
               filterCategory === "all" ? "bg-white text-black" : "bg-white/5 text-slate-400 hover:text-white"
             }`}
           >
             Todos ({totalCount})
           </button>
           <button
+            type="button"
+            aria-pressed={filterCategory === "contact"}
             onClick={() => setFilterCategory("contact")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`px-4 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
               filterCategory === "contact" ? "bg-[#006828] text-white" : "bg-white/5 text-slate-400 hover:text-white"
             }`}
           >
             Contacto ({contactCount})
           </button>
           <button
+            type="button"
+            aria-pressed={filterCategory === "folio"}
             onClick={() => setFilterCategory("folio")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`px-4 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
               filterCategory === "folio" ? "bg-blue-600 text-white" : "bg-white/5 text-slate-400 hover:text-white"
             }`}
           >
             Folios ({folioCount})
           </button>
           <button
+            type="button"
+            aria-pressed={filterCategory === "error"}
             onClick={() => setFilterCategory("error")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`px-4 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
               filterCategory === "error" ? "bg-[#9B0000] text-white" : "bg-white/5 text-slate-400 hover:text-white"
             }`}
           >
@@ -290,12 +309,13 @@ export default function MailsTab() {
         <div className="relative flex-1 max-w-md">
           <input
             type="text"
+            aria-label="Buscar mensajes por nombre, correo, asunto o contenido"
             placeholder="Buscar por nombre, correo, asunto o mensaje..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 pl-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#006828]"
+            className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 pl-10 text-base sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
           />
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔍</span>
+          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs" aria-hidden="true">🔍</span>
         </div>
       </div>
 
@@ -392,15 +412,19 @@ export default function MailsTab() {
                       <td className="p-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
                           <button
+                            type="button"
                             onClick={() => setSelectedMail(mail)}
-                            className="p-1.5 rounded-lg bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white transition-colors"
+                            aria-label={`Ver detalle del mensaje de ${senderName}`}
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-lg bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                             title="Ver detalle del mensaje"
                           >
                             👁️
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDeleteClick(mail)}
-                            className="p-1.5 rounded-lg bg-white/5 hover:bg-[#9B0000] text-slate-400 hover:text-white transition-colors"
+                            aria-label={`Eliminar mensaje de ${senderName}`}
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center rounded-lg bg-white/5 hover:bg-[#9B0000] text-red-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                             title="Eliminar mensaje"
                           >
                             🗑️
@@ -419,25 +443,34 @@ export default function MailsTab() {
       {/* Modal de Detalle de Mensaje */}
       <AnimatePresence>
         {selectedMail && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setSelectedMail(null)}
+          >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mail-detail-modal-title"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#161616] border border-white/10 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#161616] border border-white/10 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]"
             >
               {/* Encabezado Modal */}
-              <div className="p-6 bg-[#0a0a0a] border-b border-white/10 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">✉️</span>
-                  <div>
-                    <h3 className="text-lg font-bold text-white">Detalles del Mensaje</h3>
-                    <p className="text-xs text-slate-500">ID: {selectedMail.id}</p>
+              <div className="p-6 bg-[#0a0a0a] border-b border-white/10 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-2xl" aria-hidden="true">✉️</span>
+                  <div className="min-w-0">
+                    <h3 id="mail-detail-modal-title" className="text-lg font-bold text-white">Detalles del Mensaje</h3>
+                    <p className="text-xs text-slate-500 truncate">ID: {selectedMail.id}</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setSelectedMail(null)}
-                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+                  aria-label="Cerrar detalle del mensaje"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] shrink-0"
                 >
                   ✕
                 </button>
@@ -510,17 +543,19 @@ export default function MailsTab() {
               </div>
 
               {/* Pie del modal */}
-              <div className="p-4 bg-[#0a0a0a] border-t border-white/10 flex justify-between items-center">
+              <div className="p-4 bg-[#0a0a0a] border-t border-white/10 flex justify-between items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => handleDeleteClick(selectedMail)}
-                  className="px-4 py-2 rounded-xl bg-[#9B0000]/20 hover:bg-[#9B0000] text-red-200 hover:text-white font-bold transition-all text-xs flex items-center gap-1.5"
+                  className="px-4 min-h-[44px] sm:min-h-[38px] rounded-xl bg-[#9B0000]/20 hover:bg-[#9B0000] text-red-300 hover:text-white font-bold transition-all text-xs flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 >
-                  <span>🗑️</span> Eliminar Mensaje
+                  <span aria-hidden="true">🗑️</span> Eliminar Mensaje
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setSelectedMail(null)}
-                  className="px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition-all text-xs"
+                  className="px-6 min-h-[44px] sm:min-h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition-all text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 >
                   Cerrar
                 </button>
@@ -533,6 +568,7 @@ export default function MailsTab() {
       {/* Confirmación de Eliminación */}
       <ConfirmModal
         isOpen={isConfirmOpen}
+        loading={deleting}
         title="Eliminar Mensaje"
         message={`¿Estás seguro de que deseas eliminar permanentemente el mensaje de "${mailToDelete?.template?.data?.userName || mailToDelete?.template?.data?.name || mailToDelete?.to}"? Esta acción no se puede deshacer.`}
         onConfirm={handleConfirmDelete}

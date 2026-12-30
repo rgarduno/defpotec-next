@@ -52,6 +52,7 @@ export default function CatalogTab() {
 
   const [stateForm, setStateForm] = useState(defaultStateForm);
   const [editingStateId, setEditingStateId] = useState("");
+  const [submittingState, setSubmittingState] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [stateToDelete, setStateToDelete] = useState<State | null>(null);
 
@@ -142,10 +143,15 @@ export default function CatalogTab() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await handleStateSubmit(stateForm, editingStateId);
-    if (success) {
-      setStateForm(defaultStateForm);
-      setEditingStateId("");
+    setSubmittingState(true);
+    try {
+      const success = await handleStateSubmit(stateForm, editingStateId);
+      if (success) {
+        setStateForm(defaultStateForm);
+        setEditingStateId("");
+      }
+    } finally {
+      setSubmittingState(false);
     }
   };
 
@@ -213,26 +219,28 @@ export default function CatalogTab() {
             {editingStateId ? "Editar Estado de la República" : "Registrar Estado de la República"}
           </h3>
 
-          <form onSubmit={handleSubmit} className="flex gap-4 items-end">
+          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-4 sm:items-end">
             <div className="flex-1 flex flex-col gap-1">
-              <label className="text-xs text-slate-400">Nombre del Estado</label>
+              <label htmlFor="catalog-state-name" className="text-xs text-slate-400">Nombre del Estado</label>
               <input
+                id="catalog-state-name"
                 type="text"
                 placeholder="Ej. Puebla"
                 value={stateForm.name}
                 onChange={e => setStateForm({ ...stateForm, name: e.target.value })}
-                className="bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 required
               />
             </div>
             <div className="flex-1 flex flex-col gap-1">
-              <label className="text-xs text-slate-400">Capital</label>
+              <label htmlFor="catalog-state-capital" className="text-xs text-slate-400">Capital</label>
               <input
+                id="catalog-state-capital"
                 type="text"
                 placeholder="Ej. Puebla de Zaragoza"
                 value={stateForm.capital}
                 onChange={e => setStateForm({ ...stateForm, capital: e.target.value })}
-                className="bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 required
               />
             </div>
@@ -241,16 +249,17 @@ export default function CatalogTab() {
                 <button
                   type="button"
                   onClick={cancelEditState}
-                  className="bg-white/5 hover:bg-white/10 text-white font-bold px-4 py-2 rounded-xl border border-white/10 transition-colors text-sm cursor-pointer"
+                  className="bg-white/5 hover:bg-white/10 text-white font-bold px-4 min-h-[44px] sm:min-h-[40px] rounded-xl border border-white/10 transition-colors text-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 >
                   Cancelar
                 </button>
               )}
               <button
                 type="submit"
-                className="bg-[#006828] hover:bg-[#00501f] text-white font-bold px-6 py-2 rounded-xl transition-colors text-sm cursor-pointer"
+                disabled={submittingState}
+                className="w-full sm:w-auto bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white font-bold px-6 min-h-[44px] sm:min-h-[40px] rounded-xl transition-colors text-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
-                {editingStateId ? "Guardar" : "Registrar"}
+                {submittingState ? "Guardando..." : editingStateId ? "Guardar" : "Registrar"}
               </button>
             </div>
           </form>
@@ -295,18 +304,22 @@ export default function CatalogTab() {
                         <td className="p-4 text-center">
                           <div className="flex gap-2 justify-center">
                             <button
+                              type="button"
                               onClick={() => openEditState(state)}
-                              className="p-1.5 bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                              aria-label={`Editar estado ${state.name}`}
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                               title="Editar"
                             >
                               ✏️
                             </button>
                             <button
+                              type="button"
                               onClick={() => {
                                 setStateToDelete(state);
                                 setIsConfirmOpen(true);
                               }}
-                              className="p-1.5 bg-[#9B0000]/10 hover:bg-[#9B0000] text-[#9B0000] hover:text-white rounded-lg transition-colors cursor-pointer"
+                              aria-label={`Eliminar estado ${state.name}`}
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-[#9B0000]/15 hover:bg-[#9B0000] text-red-400 hover:text-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                               title="Eliminar"
                             >
                               🗑️
@@ -335,34 +348,37 @@ export default function CatalogTab() {
           </div>
 
           {/* Formulario para agregar / editar plantilla de horario */}
-          <form onSubmit={handleScheduleSubmit} className="flex gap-2 items-center">
+          <form onSubmit={handleScheduleSubmit} className="flex flex-col sm:flex-row gap-2 sm:items-center">
             <input
               type="text"
+              aria-label="Nombre de plantilla de horario"
               placeholder="Ej. 10:00 Hrs. a 18:00 Hrs."
               value={scheduleName}
               onChange={(e) => setScheduleName(e.target.value)}
-              className="flex-1 bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2 text-white placeholder-slate-600 text-xs focus:outline-none focus:border-[#006828]"
+              className="flex-1 bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               required
             />
-            {editingScheduleId && (
+            <div className="flex gap-2">
+              {editingScheduleId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingScheduleId("");
+                    setScheduleName("");
+                  }}
+                  className="bg-white/5 hover:bg-white/10 text-white font-bold px-3 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs transition-colors border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                >
+                  Cancelar
+                </button>
+              )}
               <button
-                type="button"
-                onClick={() => {
-                  setEditingScheduleId("");
-                  setScheduleName("");
-                }}
-                className="bg-white/5 hover:bg-white/10 text-white font-bold px-3 py-2 rounded-xl text-xs transition-colors border border-white/10 cursor-pointer"
+                type="submit"
+                disabled={submittingSchedule}
+                className="flex-1 sm:flex-none bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white font-bold px-4 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
-                Cancelar
+                {editingScheduleId ? "Guardar" : "Agregar +"}
               </button>
-            )}
-            <button
-              type="submit"
-              disabled={submittingSchedule}
-              className="bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {editingScheduleId ? "Guardar" : "Agregar +"}
-            </button>
+            </div>
           </form>
 
           {/* Lista editable de plantillas de horario */}
@@ -373,16 +389,17 @@ export default function CatalogTab() {
               <p className="text-xs text-slate-500">No hay plantillas registradas. Agrega una arriba.</p>
             ) : (
               schedules.map(sch => (
-                <div key={sch.id} className="flex items-center justify-between border-b border-white/5 pb-2 pt-1 text-xs text-slate-300">
+                <div key={sch.id} className="flex items-center justify-between border-b border-white/5 pb-2 pt-1 text-xs text-slate-300 gap-2">
                   <span className="font-medium text-white">{sch.name}</span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => {
                         setEditingScheduleId(sch.id);
                         setScheduleName(sch.name);
                       }}
-                      className="p-1.5 bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                      aria-label={`Editar plantilla ${sch.name}`}
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                       title="Editar plantilla"
                     >
                       ✏️
@@ -393,7 +410,8 @@ export default function CatalogTab() {
                         setScheduleToDelete(sch);
                         setIsConfirmScheduleOpen(true);
                       }}
-                      className="p-1.5 bg-[#9B0000]/10 hover:bg-[#9B0000] text-[#9B0000] hover:text-white rounded-lg transition-colors cursor-pointer"
+                      aria-label={`Eliminar plantilla ${sch.name}`}
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-[#9B0000]/15 hover:bg-[#9B0000] text-red-400 hover:text-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                       title="Eliminar plantilla"
                     >
                       🗑️
@@ -433,20 +451,24 @@ export default function CatalogTab() {
 
           {/* SUBSCRIBERS PAGINATION CONTROLS */}
           {subscribersCount > PAGE_SIZE_SUBS && (
-            <div className="flex justify-between items-center mt-4 border-t border-white/5 pt-2 text-[10px] text-slate-500">
+            <div className="flex justify-between items-center mt-4 border-t border-white/5 pt-2 text-xs text-slate-400">
               <span>Pág {subCurrentPage} de {Math.ceil(subscribersCount / PAGE_SIZE_SUBS)}</span>
               <div className="flex gap-1.5">
                 <button
+                  type="button"
                   onClick={handlePrevSubsPage}
                   disabled={subCurrentPage === 1 || loading}
-                  className="px-2 py-0.5 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 text-white font-bold rounded cursor-pointer"
+                  aria-label="Página anterior de suscriptores"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 text-white font-bold rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 >
                   ◀
                 </button>
                 <button
+                  type="button"
                   onClick={handleNextSubsPage}
                   disabled={subCurrentPage >= Math.ceil(subscribersCount / PAGE_SIZE_SUBS) || loading}
-                  className="px-2 py-0.5 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 text-white font-bold rounded cursor-pointer"
+                  aria-label="Página siguiente de suscriptores"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 text-white font-bold rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 >
                   ▶
                 </button>

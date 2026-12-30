@@ -155,9 +155,9 @@ export default function TimeSlotPicker({
       <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium text-slate-200">
-            ¿A qué hora llegarás? <span className="text-[#9B0000]">*</span>
+            ¿A qué hora llegarás? <span className="text-red-400">*</span>
           </p>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-400 mt-0.5">
             Cada horario dura 30 minutos y es para una sola persona, así te atendemos sin esperas.
           </p>
           {availableCount > 0 && (
@@ -189,7 +189,7 @@ export default function TimeSlotPicker({
       {/* Day selector (only for multi-day campaigns) */}
       {upcomingDays.length > 1 && (
         <div className="flex flex-col gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">1. Elige el día</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Elige el día</p>
           <div role="radiogroup" aria-label="Día de la cita" className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
             {upcomingDays.map((d) => {
               const active = d.key === selectedDay?.key;
@@ -200,7 +200,7 @@ export default function TimeSlotPicker({
                   role="radio"
                   aria-checked={active}
                   onClick={() => onChangeDay(d)}
-                  className={`shrink-0 min-w-[88px] px-3 py-2 rounded-xl border text-center transition-all cursor-pointer ${
+                  className={`shrink-0 min-w-[88px] px-3 py-2 rounded-xl border text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
                     active
                       ? "bg-[#006828] border-[#006828] text-white shadow-[0_0_12px_rgba(0,104,40,0.45)]"
                       : "bg-white/5 border-white/10 text-slate-300 hover:border-white/25"
@@ -220,10 +220,10 @@ export default function TimeSlotPicker({
       {/* Slots grouped by period */}
       <div className="flex flex-col gap-3">
         {upcomingDays.length > 1 && (
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">2. Elige tu hora</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">2. Elige tu hora</p>
         )}
         {isToday && slots.some(isSlotPast) && availableCount > 0 && (
-          <p className="text-[11px] text-slate-500">La jornada es hoy: solo te mostramos los horarios que aún no pasan.</p>
+          <p className="text-xs text-slate-400">La jornada es hoy: solo te mostramos los horarios que aún no pasan.</p>
         )}
 
         {availableCount === 0 ? (
@@ -272,24 +272,24 @@ export default function TimeSlotPicker({
                           if (isCovered) return;
                           onChangeHour(s.value);
                         }}
-                        className={`relative h-11 px-1 rounded-xl border text-[13px] sm:text-sm font-semibold whitespace-nowrap tracking-tight transition-all ${
+                        className={`relative h-11 px-1 rounded-xl border text-[13px] sm:text-sm font-semibold whitespace-nowrap tracking-tight transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
                           isStart
                             ? "bg-[#006828] border-[#006828] text-white shadow-[0_0_12px_rgba(0,104,40,0.45)] scale-[1.03]"
                             : isCovered
                             ? "bg-[#006828]/35 border-[#006828] text-white cursor-default"
                             : past
-                            ? "bg-transparent border-white/5 text-slate-600 cursor-not-allowed"
+                            ? "bg-transparent border-white/5 text-slate-500 cursor-not-allowed"
                             : taken
-                            ? "bg-white/[0.02] border-white/5 text-slate-600 cursor-not-allowed"
+                            ? "bg-white/[0.02] border-white/5 text-slate-500 cursor-not-allowed"
                             : tooShort
-                            ? "bg-white/[0.02] border-dashed border-white/10 text-slate-500 cursor-not-allowed"
+                            ? "bg-white/[0.02] border-dashed border-white/10 text-slate-400 cursor-not-allowed"
                             : "bg-white/5 border-white/10 text-slate-200 hover:border-[#006828]/60 hover:bg-[#006828]/10 active:scale-95 cursor-pointer"
                         }`}
                       >
                         {taken || tooShort || past ? (
                           <span className="flex flex-col leading-tight">
                             <span className={taken || past ? "line-through" : ""}>{s.label}</span>
-                            <span className={`text-[9px] uppercase tracking-normal sm:tracking-wider font-bold ${past ? "text-slate-600" : "text-slate-500"}`}>
+                            <span className={`text-[9px] uppercase tracking-normal sm:tracking-wider font-bold ${past ? "text-slate-500" : "text-slate-400"}`}>
                               {past ? "Ya pasó" : taken ? "Ocupado" : "1 lugar"}
                             </span>
                           </span>

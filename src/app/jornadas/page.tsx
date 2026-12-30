@@ -76,7 +76,7 @@ export default function JornadasPage() {
           <div className="text-center py-20">
             <div className="text-6xl mb-4">👁️</div>
             <h3 className="text-2xl font-bold text-slate-300 mb-2">No hay campañas activas</h3>
-            <p className="text-slate-500">Vuelve pronto para ver las próximas jornadas de salud visual.</p>
+            <p className="text-slate-400">Vuelve pronto para ver las próximas jornadas de salud visual.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -96,7 +96,9 @@ export default function JornadasPage() {
                         <img
                           src={jornada.picture}
                           alt={jornada.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-4xl">🏥</div>
@@ -138,7 +140,7 @@ export default function JornadasPage() {
                           <span>📅</span>
                           <span>{jornada.date}</span>
                         </div>
-                        <div className="flex items-center gap-2 text-xs opacity-75">
+                        <div className="flex items-center gap-2 text-xs text-slate-400">
                           <span>👤</span>
                           <span className="truncate">
                             {jornada.author === "Guillermo Alfredo Osornio García" ? "Lic. Opt. Guillermo Osornio" : jornada.author}

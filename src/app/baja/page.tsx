@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { CheckCircle2, Heart } from "lucide-react";
 import Header from "@/components/Header";
 import { isStrictDeliverableEmail, normalizeEmail } from "@/utils/emailValidation";
 
@@ -65,28 +66,28 @@ function UnsubscribeContent() {
 
       {status === "unsubscribed" ? (
         <div className="flex flex-col items-center text-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-[#006828]/20 border border-[#006828] flex items-center justify-center text-2xl">
-            ✅
+          <div className="w-14 h-14 rounded-full bg-[#006828]/20 border border-[#006828] flex items-center justify-center text-[#4ade80]">
+            <CheckCircle2 className="w-7 h-7" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-bold text-white">Listo, ya no recibirás avisos</h1>
           <p className="text-sm text-slate-400 leading-relaxed">
             Respetamos tu privacidad. Dimos de baja el correo{" "}
             <strong className="text-white">{email}</strong> de nuestra lista de avisos de próximas jornadas visuales.
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-400">
             Nota: si en algún momento agendas una cita nueva, seguirás recibiendo únicamente tu pase digital de confirmación.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 mt-3 w-full">
             <button
               type="button"
               onClick={handleResubscribe}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/25 text-xs font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
+              className="flex-1 min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/25 text-xs font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             >
               Fue un error, volver a recibir avisos
             </button>
             <Link
               href="/"
-              className="flex-1 px-4 py-2.5 rounded-xl bg-[#006828] hover:bg-[#00501f] text-xs font-bold text-white text-center transition-colors"
+              className="flex-1 min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-[#006828] hover:bg-[#00501f] text-xs font-bold text-white text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             >
               Ir al inicio
             </Link>
@@ -94,8 +95,8 @@ function UnsubscribeContent() {
         </div>
       ) : status === "resubscribed" ? (
         <div className="flex flex-col items-center text-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-[#006828]/20 border border-[#006828] flex items-center justify-center text-2xl">
-            💚
+          <div className="w-14 h-14 rounded-full bg-[#006828]/20 border border-[#006828] flex items-center justify-center text-[#4ade80]">
+            <Heart className="w-7 h-7" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-bold text-white">Avisos reactivados</h1>
           <p className="text-sm text-slate-400 leading-relaxed">
@@ -103,7 +104,7 @@ function UnsubscribeContent() {
           </p>
           <Link
             href="/jornadas"
-            className="mt-2 px-6 py-3 rounded-xl bg-[#006828] hover:bg-[#00501f] text-sm font-bold text-white transition-colors"
+            className="mt-2 min-h-[44px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#006828] hover:bg-[#00501f] text-sm font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
           >
             Ver campañas activas
           </Link>
@@ -121,19 +122,22 @@ function UnsubscribeContent() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-medium">Tu correo electrónico</label>
+            <label htmlFor="unsubscribe-email" className="text-xs text-slate-300 font-medium">
+              Tu correo electrónico
+            </label>
             <input
+              id="unsubscribe-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@correo.com"
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+              className="w-full min-h-[44px] bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-400 text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] focus:border-[#4ade80]"
               required
             />
           </div>
 
           {status === "error" && errorMsg && (
-            <p className="text-xs text-[#f87171] bg-[#9B0000]/10 border border-[#9B0000]/30 rounded-xl px-3 py-2">
+            <p className="text-xs text-red-400 bg-[#9B0000]/10 border border-[#9B0000]/30 rounded-xl px-3 py-2">
               {errorMsg}
             </p>
           )}
@@ -141,14 +145,14 @@ function UnsubscribeContent() {
           <button
             type="submit"
             disabled={status === "loading"}
-            className="w-full py-3.5 rounded-xl bg-[#9B0000] hover:bg-[#7d0000] disabled:opacity-50 text-white font-bold text-sm transition-colors cursor-pointer"
+            className="w-full min-h-[44px] py-3.5 rounded-xl bg-[#9B0000] hover:bg-[#7d0000] disabled:opacity-50 text-white font-bold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
           >
             {status === "loading" ? "Procesando..." : "Confirmar baja de avisos"}
           </button>
 
           <Link
             href="/"
-            className="text-center text-xs text-slate-500 hover:text-slate-300 transition-colors"
+            className="min-h-[44px] inline-flex items-center justify-center text-center text-xs text-slate-400 hover:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] rounded-lg"
           >
             Cancelar y volver a Defpotec MX
           </Link>

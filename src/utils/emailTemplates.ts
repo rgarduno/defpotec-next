@@ -64,19 +64,19 @@ export function renderPromoBannerHtml(override?: PromoBannerRenderOverride): str
 
   return `
       <tr>
-        <td style="padding: 0 28px 24px 28px;">
-          <table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
+        <td class="email-pad" style="padding: 0 28px 24px 28px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
             <tr>
               <td style="padding-top: 18px;">
-                <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0a1628; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0a1628; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b;">
                   <tr>
                     <td style="padding: 20px 22px;">
-                      <table width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom: 12px;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom: 12px;">
                         <tr>
                           ${
                             bannerLogoUrl
                               ? `<td width="44" valign="middle" style="padding-right: 12px;">
-                                  <img src="${escapeHtml(bannerLogoUrl)}" alt="${escapeHtml(EMAIL_PROMO_BANNER.appName)}" width="40" height="40" style="display: block; width: 40px; height: 40px; border-radius: 10px; border: 0;" />
+                                  <img src="${escapeHtml(bannerLogoUrl)}" alt="" width="40" height="40" style="display: block; width: 40px; height: 40px; border-radius: 10px; border: 0;" />
                                 </td>`
                               : ""
                           }
@@ -173,25 +173,25 @@ export function buildAppointmentConfirmationEmail(
   const scheduleBlockHtml = booking
     ? `
       <tr>
-        <td style="padding: 0 28px 20px 28px;">
-          <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;">
+        <td class="email-pad" style="padding: 0 28px 20px 28px;">
+          <table role="presentation" class="email-schedule" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;">
             <tr>
               <td style="padding: 18px 20px;">
-                <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #006828;">
+                <p class="email-accent" style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #006828;">
                   🕐 Tu horario apartado
                 </p>
-                <p style="margin: 0 0 8px 0; font-size: 17px; font-weight: 700; color: #111827;">
+                <p class="email-heading" style="margin: 0 0 8px 0; font-size: 17px; font-weight: 700; color: #111827;">
                   ${escapeHtml(booking.slotText.charAt(0).toUpperCase() + booking.slotText.slice(1))}
                 </p>
                 ${
                   turnsHtml
-                    ? `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 6px 0 8px 0;">${turnsHtml}</table>`
+                    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 6px 0 8px 0;">${turnsHtml}</table>`
                     : ""
                 }
-                <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #374151;">
+                <p class="email-body" style="margin: 0; font-size: 13px; line-height: 1.5; color: #374151;">
                   ${escapeHtml(booking.friendly)}
                 </p>
-                <p style="margin: 8px 0 0 0; font-size: 12px; font-weight: 600; color: #006828;">
+                <p class="email-accent" style="margin: 8px 0 0 0; font-size: 12px; font-weight: 600; color: #006828;">
                   ⏰ Te recomendamos llegar 10 minutos antes.
                 </p>
               </td>
@@ -204,7 +204,7 @@ export function buildAppointmentConfirmationEmail(
   const mapsButtonHtml = mapsHref
     ? `
       <tr>
-        <td align="center" style="padding: 4px 28px 24px 28px;">
+        <td align="center" class="email-pad" style="padding: 4px 28px 24px 28px;">
           <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer"
              style="display: inline-block; background-color: #006828; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 28px; border-radius: 10px;">
             📍 Cómo llegar (Google Maps)
@@ -220,32 +220,58 @@ export function buildAppointmentConfirmationEmail(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
   <title>${escapeHtml(subject)}</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      supported-color-schemes: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      .email-bg { background-color: #0a0a0a !important; }
+      .email-card { background-color: #161616 !important; border-color: #262626 !important; }
+      .email-heading { color: #f8fafc !important; }
+      .email-body { color: #cbd5e1 !important; }
+      .email-muted { color: #94a3b8 !important; }
+      .email-surface { background-color: #1f1f1f !important; border-color: #2e2e2e !important; }
+      .email-schedule { background-color: #072613 !important; border-color: #14532d !important; }
+      .email-accent { color: #4ade80 !important; }
+      .email-footer { background-color: #111111 !important; border-top-color: #262626 !important; }
+      .email-footer-text { color: #cbd5e1 !important; }
+      .email-link { color: #4ade80 !important; }
+    }
+    @media only screen and (max-width: 480px) {
+      .email-outer { padding: 12px 6px !important; }
+      .email-pad { padding-left: 16px !important; padding-right: 16px !important; }
+      .email-folio { font-size: 24px !important; letter-spacing: 3px !important; }
+    }
+  </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
-  <table width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f3f4f6" style="padding: 24px 12px;">
+<body class="email-bg" style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+  <table role="presentation" class="email-bg email-outer" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f3f4f6" style="padding: 24px 12px;">
     <tr>
       <td align="center">
-        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e5e7eb;">
+        <table role="presentation" class="email-card" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e5e7eb;">
           <!-- Brand Header -->
           <tr>
-            <td style="background-color: #0a0a0a; padding: 24px 28px; text-align: center; border-bottom: 4px solid #006828;">
+            <td class="email-pad" style="background-color: #0a0a0a; padding: 24px 28px; text-align: center; border-bottom: 4px solid #006828;">
               <div style="display: inline-block;">
                 <div style="height: 3px; background-color: #006828; margin-bottom: 6px;"></div>
                 <span style="font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #ffffff;">DEFPOTEC MX</span>
                 <div style="height: 3px; background-color: #9B0000; margin-top: 6px;"></div>
               </div>
-              <p style="margin: 10px 0 0 0; font-size: 13px; color: #9ca3af;">Confirmación de Cita · Pase Digital</p>
+              <p style="margin: 10px 0 0 0; font-size: 13px; color: #cbd5e1;">Confirmación de Cita · Pase Digital</p>
             </td>
           </tr>
 
           <!-- Greeting -->
           <tr>
-            <td style="padding: 26px 28px 16px 28px;">
-              <p style="margin: 0 0 8px 0; font-size: 18px; font-weight: 700; color: #111827;">
+            <td class="email-pad" style="padding: 26px 28px 16px 28px;">
+              <p class="email-heading" style="margin: 0 0 8px 0; font-size: 18px; font-weight: 700; color: #111827;">
                 Hola ${safeName},
               </p>
-              <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #4b5563;">
+              <p class="email-body" style="margin: 0; font-size: 14px; line-height: 1.6; color: #4b5563;">
                 Tu lugar ha quedado apartado con éxito. Presenta el siguiente código de folio al llegar a tu consulta:
               </p>
             </td>
@@ -253,14 +279,14 @@ export function buildAppointmentConfirmationEmail(
 
           <!-- Folio Card -->
           <tr>
-            <td style="padding: 0 28px 20px 28px;">
-              <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0a0a0a; border: 2px dashed #006828; border-radius: 14px;">
+            <td class="email-pad" style="padding: 0 28px 20px 28px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0a0a0a; border: 2px dashed #006828; border-radius: 14px;">
                 <tr>
                   <td style="padding: 20px; text-align: center;">
-                    <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #9ca3af;">
+                    <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #cbd5e1;">
                       Código de Folio
                     </p>
-                    <p style="margin: 0; font-size: 34px; font-weight: 900; letter-spacing: 6px; color: #4ade80; font-family: 'Courier New', Courier, monospace;">
+                    <p class="email-folio" style="margin: 0; font-size: 34px; font-weight: 900; letter-spacing: 6px; color: #4ade80; font-family: 'Courier New', Courier, monospace;">
                       ${safeFolio}
                     </p>
                   </td>
@@ -274,51 +300,51 @@ export function buildAppointmentConfirmationEmail(
 
           <!-- Campaign Details -->
           <tr>
-            <td style="padding: 0 28px 20px 28px;">
-              <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px;">
+            <td class="email-pad" style="padding: 0 28px 20px 28px;">
+              <table role="presentation" class="email-surface" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px;">
                 <tr>
                   <td style="padding: 18px 20px;">
-                    <p style="margin: 0 0 12px 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #6b7280;">
+                    <p class="email-muted" style="margin: 0 0 12px 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #4b5563;">
                       Detalles de la Jornada
                     </p>
-                    <table width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 14px; color: #1f2937;">
+                    <table role="presentation" class="email-body" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 14px; color: #1f2937;">
                       <tr>
-                        <td style="padding: 5px 0; color: #6b7280; width: 130px; vertical-align: top;">Campaña:</td>
-                        <td style="padding: 5px 0; font-weight: 600;">${safeTitle}</td>
+                        <td class="email-muted" style="padding: 5px 0; color: #4b5563; width: 130px; vertical-align: top;">Campaña:</td>
+                        <td class="email-heading" style="padding: 5px 0; font-weight: 600;">${safeTitle}</td>
                       </tr>
                       ${
                         safeDate
                           ? `<tr>
-                              <td style="padding: 5px 0; color: #6b7280; vertical-align: top;">Fecha:</td>
-                              <td style="padding: 5px 0; font-weight: 600;">${safeDate}</td>
+                              <td class="email-muted" style="padding: 5px 0; color: #4b5563; vertical-align: top;">Fecha:</td>
+                              <td class="email-heading" style="padding: 5px 0; font-weight: 600;">${safeDate}</td>
                             </tr>`
                           : ""
                       }
                       <tr>
-                        <td style="padding: 5px 0; color: #6b7280; vertical-align: top;">Personas:</td>
-                        <td style="padding: 5px 0; font-weight: 600;">${people} ${people === 1 ? "persona" : "personas"}</td>
+                        <td class="email-muted" style="padding: 5px 0; color: #4b5563; vertical-align: top;">Personas:</td>
+                        <td class="email-heading" style="padding: 5px 0; font-weight: 600;">${people} ${people === 1 ? "persona" : "personas"}</td>
                       </tr>
                       ${
                         locationDisplay
                           ? `<tr>
-                              <td style="padding: 5px 0; color: #6b7280; vertical-align: top;">Dirección:</td>
-                              <td style="padding: 5px 0; font-weight: 600;">${locationDisplay}</td>
+                              <td class="email-muted" style="padding: 5px 0; color: #4b5563; vertical-align: top;">Dirección:</td>
+                              <td class="email-heading" style="padding: 5px 0; font-weight: 600;">${locationDisplay}</td>
                             </tr>`
                           : ""
                       }
                       ${
                         safeState && locationDisplay !== safeState
                           ? `<tr>
-                              <td style="padding: 5px 0; color: #6b7280; vertical-align: top;">Ubicación:</td>
-                              <td style="padding: 5px 0;">${safeState}</td>
+                              <td class="email-muted" style="padding: 5px 0; color: #4b5563; vertical-align: top;">Ubicación:</td>
+                              <td class="email-body" style="padding: 5px 0;">${safeState}</td>
                             </tr>`
                           : ""
                       }
                       ${
                         safeAuthor
                           ? `<tr>
-                              <td style="padding: 5px 0; color: #6b7280; vertical-align: top;">Responsable:</td>
-                              <td style="padding: 5px 0;">${safeAuthor}</td>
+                              <td class="email-muted" style="padding: 5px 0; color: #4b5563; vertical-align: top;">Responsable:</td>
+                              <td class="email-body" style="padding: 5px 0;">${safeAuthor}</td>
                             </tr>`
                           : ""
                       }
@@ -337,11 +363,11 @@ export function buildAppointmentConfirmationEmail(
 
           <!-- Footer -->
           <tr>
-            <td style="background-color: #f9fafb; border-top: 1px solid #e5e7eb; padding: 18px 28px; text-align: center;">
-              <p style="margin: 0 0 4px 0; font-size: 12px; color: #6b7280;">
-                ¿Tienes dudas? Escríbenos por WhatsApp al <strong>55 2897 3384</strong>
+            <td class="email-footer email-pad" style="background-color: #f9fafb; border-top: 1px solid #e5e7eb; padding: 18px 28px; text-align: center;">
+              <p class="email-footer-text" style="margin: 0 0 6px 0; font-size: 12px; color: #4b5563;">
+                ¿Tienes dudas? Escríbenos por WhatsApp al <a href="https://wa.me/525528973384" target="_blank" rel="noopener noreferrer" class="email-link" style="color: #006828; font-weight: 700; text-decoration: underline;">55 2897 3384</a>
               </p>
-              <p style="margin: 0; font-size: 11px; color: #9ca3af;">
+              <p class="email-footer-text" style="margin: 0; font-size: 12px; color: #4b5563;">
                 © ${new Date().getFullYear()} DEFPOTEC MX · Salud Visual para Todos
               </p>
             </td>
@@ -450,16 +476,40 @@ export function buildCampaignReturnEmail(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
   <title>${escapeHtml(subject)}</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      supported-color-schemes: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      .email-bg { background-color: #0a0a0a !important; }
+      .email-card { background-color: #161616 !important; border-color: #262626 !important; }
+      .email-heading { color: #f8fafc !important; }
+      .email-body { color: #cbd5e1 !important; }
+      .email-muted { color: #94a3b8 !important; }
+      .email-schedule { background-color: #072613 !important; border-color: #14532d !important; }
+      .email-accent { color: #4ade80 !important; }
+      .email-footer { background-color: #111111 !important; border-top-color: #262626 !important; }
+      .email-footer-text { color: #cbd5e1 !important; }
+      .email-link { color: #4ade80 !important; }
+    }
+    @media only screen and (max-width: 480px) {
+      .email-outer { padding: 12px 6px !important; }
+      .email-pad { padding-left: 16px !important; padding-right: 16px !important; }
+    }
+  </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
-  <table width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f3f4f6" style="padding: 24px 12px;">
+<body class="email-bg" style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+  <table role="presentation" class="email-bg email-outer" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f3f4f6" style="padding: 24px 12px;">
     <tr>
       <td align="center">
-        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e5e7eb;">
+        <table role="presentation" class="email-card" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e5e7eb;">
           <!-- Brand Header -->
           <tr>
-            <td style="background-color: #0a0a0a; padding: 24px 28px; text-align: center; border-bottom: 4px solid #006828;">
+            <td class="email-pad" style="background-color: #0a0a0a; padding: 24px 28px; text-align: center; border-bottom: 4px solid #006828;">
               <div style="display: inline-block;">
                 <div style="height: 3px; background-color: #006828; margin-bottom: 6px;"></div>
                 <span style="font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #ffffff;">DEFPOTEC MX</span>
@@ -471,14 +521,14 @@ export function buildCampaignReturnEmail(
 
           <!-- Greeting & Message -->
           <tr>
-            <td style="padding: 26px 28px 18px 28px;">
-              <p style="margin: 0 0 10px 0; font-size: 18px; font-weight: 700; color: #111827;">
+            <td class="email-pad" style="padding: 26px 28px 18px 28px;">
+              <p class="email-heading" style="margin: 0 0 10px 0; font-size: 18px; font-weight: 700; color: #111827;">
                 ${greeting}
               </p>
-              <p style="margin: 0 0 12px 0; font-size: 14px; line-height: 1.65; color: #374151;">
+              <p class="email-body" style="margin: 0 0 12px 0; font-size: 14px; line-height: 1.65; color: #374151;">
                 Como ya nos visitaste anteriormente, queremos avisarte que <strong>regresamos a ${safePlace || safeLocation}</strong> con nuestra nueva Jornada de Salud Visual.
               </p>
-              <p style="margin: 0; font-size: 14px; line-height: 1.65; color: #374151;">
+              <p class="email-body" style="margin: 0; font-size: 14px; line-height: 1.65; color: #374151;">
                 Es el momento ideal para revisar tu graduación, renovar tus lentes o traer a tu familia. Ahora puedes <strong>elegir tu horario exacto</strong> para que te atendamos sin esperas.
               </p>
             </td>
@@ -486,54 +536,54 @@ export function buildCampaignReturnEmail(
 
           <!-- Campaign Details Card -->
           <tr>
-            <td style="padding: 0 28px 20px 28px;">
-              <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;">
+            <td class="email-pad" style="padding: 0 28px 20px 28px;">
+              <table role="presentation" class="email-schedule" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;">
                 <tr>
                   <td style="padding: 18px 20px;">
-                    <p style="margin: 0 0 10px 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #006828;">
+                    <p class="email-accent" style="margin: 0 0 10px 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #006828;">
                       📅 Próxima Jornada
                     </p>
-                    <p style="margin: 0 0 10px 0; font-size: 17px; font-weight: 800; color: #111827;">
+                    <p class="email-heading" style="margin: 0 0 10px 0; font-size: 17px; font-weight: 800; color: #111827;">
                       ${safeTitle}
                     </p>
-                    <table width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 14px; color: #1f2937;">
+                    <table role="presentation" class="email-body" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 14px; color: #1f2937;">
                       ${
                         safeDate
                           ? `<tr>
-                              <td style="padding: 4px 0; color: #4b5563; width: 120px; vertical-align: top;">Fecha:</td>
-                              <td style="padding: 4px 0; font-weight: 700;">${safeDate}</td>
+                              <td class="email-muted" style="padding: 4px 0; color: #4b5563; width: 120px; vertical-align: top;">Fecha:</td>
+                              <td class="email-heading" style="padding: 4px 0; font-weight: 700;">${safeDate}</td>
                             </tr>`
                           : ""
                       }
                       ${
                         safeTime
                           ? `<tr>
-                              <td style="padding: 4px 0; color: #4b5563; vertical-align: top;">Horario:</td>
-                              <td style="padding: 4px 0; font-weight: 600;">${safeTime}</td>
+                              <td class="email-muted" style="padding: 4px 0; color: #4b5563; vertical-align: top;">Horario:</td>
+                              <td class="email-heading" style="padding: 4px 0; font-weight: 600;">${safeTime}</td>
                             </tr>`
                           : ""
                       }
                       ${
                         safePlace
                           ? `<tr>
-                              <td style="padding: 4px 0; color: #4b5563; vertical-align: top;">Lugar:</td>
-                              <td style="padding: 4px 0; font-weight: 600;">${safePlace}</td>
+                              <td class="email-muted" style="padding: 4px 0; color: #4b5563; vertical-align: top;">Lugar:</td>
+                              <td class="email-heading" style="padding: 4px 0; font-weight: 600;">${safePlace}</td>
                             </tr>`
                           : ""
                       }
                       ${
                         safeAddress
                           ? `<tr>
-                              <td style="padding: 4px 0; color: #4b5563; vertical-align: top;">Dirección:</td>
-                              <td style="padding: 4px 0;">${safeAddress}</td>
+                              <td class="email-muted" style="padding: 4px 0; color: #4b5563; vertical-align: top;">Dirección:</td>
+                              <td class="email-body" style="padding: 4px 0;">${safeAddress}</td>
                             </tr>`
                           : ""
                       }
                       ${
                         safeState
                           ? `<tr>
-                              <td style="padding: 4px 0; color: #4b5563; vertical-align: top;">Ubicación:</td>
-                              <td style="padding: 4px 0;">${safeState}</td>
+                              <td class="email-muted" style="padding: 4px 0; color: #4b5563; vertical-align: top;">Ubicación:</td>
+                              <td class="email-body" style="padding: 4px 0;">${safeState}</td>
                             </tr>`
                           : ""
                       }
@@ -546,15 +596,15 @@ export function buildCampaignReturnEmail(
 
           <!-- Primary CTA -->
           <tr>
-            <td align="center" style="padding: 4px 28px 16px 28px;">
+            <td align="center" class="email-pad" style="padding: 4px 28px 16px 28px;">
               <a href="${escapeHtml(bookingUrl)}" target="_blank" rel="noopener noreferrer"
                  style="display: inline-block; background-color: #006828; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 16px; padding: 15px 30px; border-radius: 10px;">
                 📅 Apartar mi horario ahora →
               </a>
               ${
                 mapsHref
-                  ? `<p style="margin: 12px 0 0 0; font-size: 13px;">
-                      <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer" style="color: #006828; font-weight: 600; text-decoration: underline;">
+                  ? `<p style="margin: 8px 0 0 0; font-size: 13px;">
+                      <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer" class="email-link" style="display: inline-block; padding: 10px 8px; color: #006828; font-weight: 600; text-decoration: underline;">
                         📍 Ver ubicación en Google Maps
                       </a>
                     </p>`
@@ -568,15 +618,15 @@ export function buildCampaignReturnEmail(
 
           <!-- Footer + Unsubscribe -->
           <tr>
-            <td style="background-color: #f9fafb; border-top: 1px solid #e5e7eb; padding: 18px 28px; text-align: center;">
-              <p style="margin: 0 0 6px 0; font-size: 12px; color: #6b7280;">
-                ¿Tienes dudas? Escríbenos por WhatsApp al <strong>55 2897 3384</strong>
+            <td class="email-footer email-pad" style="background-color: #f9fafb; border-top: 1px solid #e5e7eb; padding: 18px 28px; text-align: center;">
+              <p class="email-footer-text" style="margin: 0 0 6px 0; font-size: 12px; color: #4b5563;">
+                ¿Tienes dudas? Escríbenos por WhatsApp al <a href="https://wa.me/525528973384" target="_blank" rel="noopener noreferrer" class="email-link" style="color: #006828; font-weight: 700; text-decoration: underline;">55 2897 3384</a>
               </p>
-              <p style="margin: 0 0 10px 0; font-size: 11px; color: #9ca3af;">
+              <p class="email-footer-text" style="margin: 0 0 6px 0; font-size: 12px; color: #4b5563;">
                 Recibiste este correo porque agendaste anteriormente una consulta visual con DEFPOTEC MX.
               </p>
-              <p style="margin: 0; font-size: 11px; color: #9ca3af;">
-                <a href="${escapeHtml(unsubscribeUrl)}" target="_blank" rel="noopener noreferrer" style="color: #6b7280; text-decoration: underline;">
+              <p class="email-footer-text" style="margin: 0; font-size: 12px; color: #4b5563;">
+                <a href="${escapeHtml(unsubscribeUrl)}" target="_blank" rel="noopener noreferrer" class="email-link" style="display: inline-block; padding: 10px 8px; color: #4b5563; text-decoration: underline;">
                   Dejar de recibir avisos de nuevas jornadas
                 </a>
                 &nbsp;·&nbsp; © ${new Date().getFullYear()} DEFPOTEC MX

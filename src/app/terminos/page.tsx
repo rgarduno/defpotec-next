@@ -1,7 +1,6 @@
 "use client";
 
 import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import Link from "next/link";
 
 export default function TerminosPage() {
@@ -33,7 +32,7 @@ export default function TerminosPage() {
           
           <section className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl">
             <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="text-[#006828]">1.</span> Aceptación de los Términos
+              <span className="text-[#4ade80]">1.</span> Aceptación de los Términos
             </h2>
             <p>
               Al acceder, navegar o utilizar este sitio web y agendar folios para nuestras jornadas de salud visual, usted acepta cumplir y quedar sujeto a los presentes Términos y Condiciones. Si no está de acuerdo con alguna parte de estos términos, le solicitamos abstenerse de utilizar nuestros servicios en línea.
@@ -42,7 +41,7 @@ export default function TerminosPage() {
 
           <section className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl">
             <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="text-[#006828]">2.</span> Servicio de Jornadas de Salud Visual y Folios
+              <span className="text-[#4ade80]">2.</span> Servicio de Jornadas de Salud Visual y Folios
             </h2>
             <p className="mb-3">
               DEFPOTEC MX provee servicios optométricos y de diagnóstico visual mediante jornadas comunitarias e institucionales. La emisión de folios a través del portal otorga al usuario:
@@ -56,7 +55,7 @@ export default function TerminosPage() {
 
           <section className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl">
             <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="text-[#006828]">3.</span> Responsabilidad del Usuario al Agendar
+              <span className="text-[#4ade80]">3.</span> Responsabilidad del Usuario al Agendar
             </h2>
             <p className="mb-3">El usuario se compromete a:</p>
             <ul className="list-disc list-inside flex flex-col gap-2 text-slate-400 pl-2">
@@ -68,7 +67,7 @@ export default function TerminosPage() {
 
           <section className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl">
             <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="text-[#006828]">4.</span> Propiedad Intelectual
+              <span className="text-[#4ade80]">4.</span> Propiedad Intelectual
             </h2>
             <p>
               Todo el contenido presente en esta plataforma, incluyendo logotipos, textos, gráficos, interfaces y software es propiedad exclusiva de DEFPOTEC MX y se encuentra protegido por las leyes de propiedad industrial e intelectual aplicables en México.
@@ -77,7 +76,7 @@ export default function TerminosPage() {
 
           <section className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl">
             <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-              <span className="text-[#006828]">5.</span> Contacto y Atención al Cliente
+              <span className="text-[#4ade80]">5.</span> Contacto y Atención al Cliente
             </h2>
             <p className="mb-4">
               Para cualquier duda, aclaración o consulta referente a nuestras políticas o servicios de salud visual, por favor comuníquese a través de nuestros canales oficiales:
@@ -90,8 +89,6 @@ export default function TerminosPage() {
 
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

@@ -15,7 +15,7 @@ import { auth, db } from "@/firebase/config";
 import { doc, setDoc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 
 const ADMIN_EMAILS = ["lx.garduno@gmail.com", "alosgar@gmail.com"];
 
@@ -31,6 +31,7 @@ export default function LoginPage() {
   const [lastname, setLastname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const router = useRouter();
 
@@ -144,7 +145,7 @@ export default function LoginPage() {
         userRole: "normal"
       });
 
-      routeUser(result.user.email);
+      await routeUser(result.user);
     } catch (error: any) {
       console.error("Signup error:", error);
       if (error.code === "auth/email-already-in-use") {
@@ -178,21 +179,32 @@ export default function LoginPage() {
   if (checkingAuth) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-[#006828] border-t-transparent rounded-full animate-spin" />
+        <div
+          role="status"
+          aria-label="Cargando"
+          className="w-12 h-12 border-4 border-[#006828] border-t-transparent rounded-full animate-spin"
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white flex flex-col justify-center items-center px-6 relative overflow-hidden font-sans">
-      <Toaster position="top-right" />
-      
+    <div className="min-h-screen bg-[#0a0a0a] text-white flex flex-col justify-center items-center px-6 py-10 relative overflow-hidden font-sans">
       {/* Glows */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-[#006828]/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-[#9B0000]/10 rounded-full blur-[120px] pointer-events-none" />
+      <div
+        aria-hidden="true"
+        className="hidden sm:block absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-[#006828]/10 rounded-full blur-[120px] pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="hidden sm:block absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-[#9B0000]/10 rounded-full blur-[120px] pointer-events-none"
+      />
 
       {/* Cartulina Snellen de fondo sutil */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center opacity-[0.02] select-none pointer-events-none scale-75">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 flex flex-col items-center justify-center opacity-[0.02] select-none pointer-events-none scale-75"
+      >
         <span className="text-[200px] font-black font-serif">E</span>
         <span className="text-[120px] font-black font-serif tracking-[0.2em]">F P</span>
         <span className="text-[80px] font-black font-serif tracking-[0.3em]">T O Z</span>
@@ -203,16 +215,19 @@ export default function LoginPage() {
         <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#006828] via-[#eab308] to-[#9B0000] rounded-t-3xl" />
 
         <div className="text-center mb-8">
-          <Link href="/" className="flex flex-col items-center select-none w-max mx-auto mb-6">
+          <Link
+            href="/"
+            className="flex flex-col items-center select-none w-max mx-auto mb-6 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+          >
             <div className="h-1 w-24 bg-[#006828]" />
             <span className="text-xl font-black tracking-widest my-0.5 text-white">DEFPOTEC MX</span>
             <div className="h-1 w-24 bg-[#9B0000]" />
           </Link>
-          <h2 className="text-2xl font-bold text-white mb-2">
+          <h1 className="text-2xl font-bold text-white mb-2">
             {view === "login" && "Iniciar Sesión"}
             {view === "signup" && "Crear Cuenta"}
             {view === "reset" && "Recuperar Contraseña"}
-          </h2>
+          </h1>
           <p className="text-slate-400 text-sm">
             {view === "login" && "Ingresa para acceder a las herramientas administrativas o tus citas."}
             {view === "signup" && "Regístrate con tu correo para acceder al sistema."}
@@ -228,24 +243,32 @@ export default function LoginPage() {
           {view === "signup" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-slate-400 ml-1">Nombre(s) <span className="text-[#9B0000]">*</span></label>
+                <label htmlFor="login-name" className="text-xs text-slate-400 ml-1">
+                  Nombre(s) <span className="text-red-400" aria-hidden="true">*</span>
+                </label>
                 <input
+                  id="login-name"
                   type="text"
+                  autoComplete="given-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Juan"
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] transition-colors"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors"
                   required
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-slate-400 ml-1">Apellidos <span className="text-[#9B0000]">*</span></label>
+                <label htmlFor="login-lastname" className="text-xs text-slate-400 ml-1">
+                  Apellidos <span className="text-red-400" aria-hidden="true">*</span>
+                </label>
                 <input
+                  id="login-lastname"
                   type="text"
+                  autoComplete="family-name"
                   value={lastname}
                   onChange={(e) => setLastname(e.target.value)}
                   placeholder="Pérez"
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] transition-colors"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors"
                   required
                 />
               </div>
@@ -253,29 +276,56 @@ export default function LoginPage() {
           )}
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 ml-1">Correo Electrónico</label>
+            <label htmlFor="login-email" className="text-xs text-slate-400 ml-1">
+              Correo Electrónico
+            </label>
             <input
+              id="login-email"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@correo.com"
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] transition-colors"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors"
               required
             />
           </div>
 
           {view !== "reset" && (
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-slate-400 ml-1">Contraseña</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] transition-colors"
-                required
-                minLength={6}
-              />
+              <label htmlFor="login-password" className="text-xs text-slate-400 ml-1">
+                Contraseña
+              </label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={view === "signup" ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 pr-12 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors"
+                  required
+                  minLength={6}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                >
+                  {showPassword ? (
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                    </svg>
+                  ) : (
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </div>
           )}
 
@@ -284,7 +334,7 @@ export default function LoginPage() {
               <button 
                 type="button" 
                 onClick={() => setView("reset")}
-                className="text-xs text-[#006828] hover:text-[#4ade80] transition-colors"
+                className="min-h-[44px] inline-flex items-center px-2 text-xs font-medium text-[#4ade80] hover:text-[#86efac] transition-colors cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
                 ¿Olvidaste tu contraseña?
               </button>
@@ -294,10 +344,14 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg hover:shadow-[0_0_15px_rgba(0,104,40,0.3)]"
+            className="w-full min-h-[44px] mt-2 bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg hover:shadow-[0_0_15px_rgba(0,104,40,0.3)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
           >
             {loading ? (
-              <span className="inline-block w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <span
+                role="status"
+                aria-label="Cargando"
+                className="inline-block w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"
+              />
             ) : (
               view === "login" ? "Entrar" : view === "signup" ? "Registrarse" : "Enviar Enlace"
             )}
@@ -306,7 +360,7 @@ export default function LoginPage() {
 
         <div className="flex items-center gap-4 mb-6">
           <div className="h-px bg-white/10 flex-1" />
-          <span className="text-xs text-slate-500 font-medium">O CONTINUAR CON</span>
+          <span className="text-xs text-slate-400 font-medium">O CONTINUAR CON</span>
           <div className="h-px bg-white/10 flex-1" />
         </div>
 
@@ -314,9 +368,9 @@ export default function LoginPage() {
           type="button"
           onClick={handleGoogleLogin}
           disabled={loading}
-          className="w-full flex items-center justify-center gap-3 bg-white hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed text-black font-bold py-3.5 px-6 rounded-xl transition-all shadow-md"
+          className="w-full min-h-[44px] flex items-center justify-center gap-3 bg-white hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed text-black font-bold py-3.5 px-6 rounded-xl transition-all shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
         >
-          <svg className="w-5 h-5" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#EA4335" d="M12.24 10.285V14.4h6.887c-.648 2.41-2.519 4.114-5.136 4.114-3.478 0-6.3-2.822-6.3-6.3 0-3.478 2.822-6.3 6.3-6.3 1.63 0 3.107.625 4.225 1.72l3.14-3.14A11.9 11.9 0 0 0 12.24 0C5.48 0 0 5.48 0 12.24s5.48 12.24 12.24 12.24c6.82 0 12.24-5.42 12.24-12.24 0-.795-.085-1.56-.225-2.285H12.24z"/>
           </svg>
           Google
@@ -326,14 +380,22 @@ export default function LoginPage() {
           {view === "login" ? (
             <p>
               ¿No tienes cuenta?{" "}
-              <button onClick={() => setView("signup")} className="text-white font-bold hover:underline cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setView("signup")}
+                className="min-h-[44px] inline-flex items-center px-2 text-white font-bold hover:underline cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+              >
                 Regístrate aquí
               </button>
             </p>
           ) : (
             <p>
               ¿Ya tienes cuenta?{" "}
-              <button onClick={() => setView("login")} className="text-white font-bold hover:underline cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setView("login")}
+                className="min-h-[44px] inline-flex items-center px-2 text-white font-bold hover:underline cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+              >
                 Inicia sesión
               </button>
             </p>

@@ -31,7 +31,20 @@ export default function CampaignModal({ isOpen, onClose, campaign }: CampaignMod
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState(defaultForm);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !submitting) {
+        if (document.querySelector('[data-nested-dialog="true"]')) return;
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, submitting, onClose]);
 
   // Fetch selection options under demand when modal opens
   useEffect(() => {
@@ -87,53 +100,80 @@ export default function CampaignModal({ isOpen, onClose, campaign }: CampaignMod
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await handleCampaignSubmit(
-      form,
-      !!campaign,
-      campaign?.uuid || ""
-    );
-    if (success) {
-      onClose();
+    setSubmitting(true);
+    try {
+      const success = await handleCampaignSubmit(
+        form,
+        !!campaign,
+        campaign?.uuid || ""
+      );
+      if (success) {
+        onClose();
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-sm"
+      onClick={() => {
+        if (!submitting) onClose();
+      }}
+    >
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="campaign-modal-title"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[#161616] border border-white/10 w-full max-w-2xl rounded-3xl p-6 md:p-8 shadow-2xl relative flex flex-col max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+        className="bg-[#161616] border border-white/10 w-full max-w-2xl rounded-3xl p-6 md:p-8 shadow-2xl relative flex flex-col max-h-[90dvh] overflow-y-auto"
       >
         <div className="absolute top-0 left-0 w-full h-1 bg-[#006828]" />
         
-        <h3 className="text-xl font-bold text-white mb-6">
-          {campaign ? "Editar Datos de la Jornada" : "Crear Nueva Jornada de Salud"}
-        </h3>
+        <div className="flex items-center justify-between gap-4 mb-6">
+          <h3 id="campaign-modal-title" className="text-xl font-bold text-white">
+            {campaign ? "Editar Datos de la Jornada" : "Crear Nueva Jornada de Salud"}
+          </h3>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={onClose}
+            aria-label="Cerrar modal"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-50 text-slate-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] shrink-0"
+          >
+            ✕
+          </button>
+        </div>
         
         {loading ? (
           <div className="text-center py-12 text-slate-400">Cargando opciones de formulario...</div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-slate-400">Título / Nombre de Campaña <span className="text-[#9B0000]">*</span></label>
+              <label htmlFor="campaign-title" className="text-xs text-slate-400">Título / Nombre de Campaña <span className="text-red-400">*</span></label>
               <input
+                id="campaign-title"
                 type="text"
                 placeholder="Ej. Jornada por la Salud Visual"
                 value={form.title}
                 onChange={e => setForm({ ...form, title: e.target.value })}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 required
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-400">Responsable (Encargado) <span className="text-[#9B0000]">*</span></label>
+                <label htmlFor="campaign-author" className="text-xs text-slate-400">Responsable (Encargado) <span className="text-red-400">*</span></label>
                 <select
+                  id="campaign-author"
                   value={form.author}
                   onChange={e => setForm({ ...form, author: e.target.value })}
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-[#006828] appearance-none"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] appearance-none"
                   required
                 >
                   <option value="">Selecciona encargado</option>
@@ -151,9 +191,9 @@ export default function CampaignModal({ isOpen, onClose, campaign }: CampaignMod
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-400">
-                  Establecimiento (Directorio) <span className="text-[#9B0000]">*</span>
-                </label>
+                <span className="text-xs text-slate-400">
+                  Establecimiento (Directorio) <span className="text-red-400">*</span>
+                </span>
                 <SearchablePlaceSelect
                   contacts={contacts}
                   selectedPlaceId={form.selectedPlaceId}
@@ -165,11 +205,12 @@ export default function CampaignModal({ isOpen, onClose, campaign }: CampaignMod
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-400">Horario de Atención</label>
+                <label htmlFor="campaign-schedule" className="text-xs text-slate-400">Horario de Atención</label>
                 <select
+                  id="campaign-schedule"
                   value={form.selectedScheduleId}
                   onChange={e => setForm({ ...form, selectedScheduleId: e.target.value })}
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-[#006828] appearance-none"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] appearance-none"
                 >
                   <option value="">Selecciona plantilla horario</option>
                   {schedules.map(sch => (
@@ -179,13 +220,14 @@ export default function CampaignModal({ isOpen, onClose, campaign }: CampaignMod
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-400">URL Imagen Banner</label>
+                <label htmlFor="campaign-picture" className="text-xs text-slate-400">URL Imagen Banner</label>
                 <input
+                  id="campaign-picture"
                   type="text"
                   placeholder="https://..."
                   value={form.picture}
                   onChange={e => setForm({ ...form, picture: e.target.value })}
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 />
               </div>
             </div>
@@ -227,16 +269,19 @@ export default function CampaignModal({ isOpen, onClose, campaign }: CampaignMod
             <div className="flex gap-4 justify-end mt-4">
               <button
                 type="button"
+                disabled={submitting}
                 onClick={onClose}
-                className="px-6 py-2.5 border border-white/10 hover:border-white/20 rounded-full text-sm font-bold text-slate-300 hover:text-white transition-colors cursor-pointer"
+                className="px-6 min-h-[44px] border border-white/10 hover:border-white/20 disabled:opacity-50 rounded-full text-sm font-bold text-slate-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-6 py-2.5 bg-[#006828] hover:bg-[#00501f] text-white rounded-full font-bold text-sm shadow-[0_0_15px_rgba(0,104,40,0.3)] transition-colors cursor-pointer"
+                disabled={submitting}
+                className="px-6 min-h-[44px] bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white rounded-full font-bold text-sm shadow-[0_0_15px_rgba(0,104,40,0.3)] transition-colors cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
-                {campaign ? "Guardar Cambios" : "Crear Jornada"}
+                {submitting && <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
+                {submitting ? "Guardando..." : campaign ? "Guardar Cambios" : "Crear Jornada"}
               </button>
             </div>
           </form>

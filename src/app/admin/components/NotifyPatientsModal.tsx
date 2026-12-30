@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import toast from "react-hot-toast";
-import { DayTrip } from "../context/AdminContext";
+import { useAdmin, DayTrip } from "../context/AdminContext";
 import {
   DAILY_NOTIFY_LIMIT,
   EMAIL_QUOTA_COLLECTION,
@@ -54,6 +54,7 @@ export default function NotifyPatientsModal({
   onClose,
   campaign,
 }: NotifyPatientsModalProps) {
+  const { currentUser } = useAdmin();
   const [scope, setScope] = useState<ScopeMode>(
     campaign.place ? "place" : campaign.municipality ? "municipality" : "state"
   );
@@ -71,11 +72,28 @@ export default function NotifyPatientsModal({
 
   const [matchedFolios, setMatchedFolios] = useState<RawFolioRecord[]>([]);
 
-  const [testEmail, setTestEmail] = useState("lx.garduno@gmail.com");
+  const [testEmail, setTestEmail] = useState(currentUser?.email || "lx.garduno@gmail.com");
   const [sendingTest, setSendingTest] = useState(false);
   const [confirmingSend, setConfirmingSend] = useState(false);
   const [sendingBatch, setSendingBatch] = useState(false);
   const [showPreviewList, setShowPreviewList] = useState(false);
+
+  useEffect(() => {
+    if (currentUser?.email) {
+      setTestEmail(currentUser.email);
+    }
+  }, [currentUser?.email]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !sendingBatch && !sendingTest) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, sendingBatch, sendingTest, onClose]);
 
   // 1. Load historical campaigns, unsubscribed emails, notification log, and current campaign bookings
   useEffect(() => {
@@ -384,12 +402,21 @@ export default function NotifyPatientsModal({
   const willSendNow = Math.min(stats.recipients.length, remainingQuotaToday);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 bg-black/80 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 bg-black/80 backdrop-blur-sm"
+      onClick={() => {
+        if (!sendingBatch && !sendingTest) onClose();
+      }}
+    >
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="notify-modal-title"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[#161616] border border-white/10 w-full max-w-2xl rounded-3xl p-6 md:p-8 shadow-2xl relative flex flex-col max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+        className="bg-[#161616] border border-white/10 w-full max-w-2xl rounded-3xl p-6 md:p-8 shadow-2xl relative flex flex-col max-h-[90dvh] overflow-y-auto"
       >
         <div className="absolute top-0 left-0 w-full h-1 bg-[#006828]" />
 
@@ -399,7 +426,7 @@ export default function NotifyPatientsModal({
             <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#006828]/20 text-[#4ade80] border border-[#006828]/30 mb-2">
               📣 Aviso de Regreso a Pacientes
             </span>
-            <h3 className="text-xl font-bold text-white leading-tight">{campaign.title}</h3>
+            <h3 id="notify-modal-title" className="text-xl font-bold text-white leading-tight">{campaign.title}</h3>
             <p className="text-xs text-slate-400 mt-1">
               {campaign.place ? `${campaign.place} · ` : ""}
               {campaign.municipality ? `${campaign.municipality}, ` : ""}
@@ -408,8 +435,10 @@ export default function NotifyPatientsModal({
           </div>
           <button
             type="button"
+            disabled={sendingBatch || sendingTest}
             onClick={onClose}
-            className="p-2 bg-white/5 hover:bg-white/10 rounded-full text-slate-400 hover:text-white transition-colors cursor-pointer"
+            aria-label="Cerrar modal de aviso"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center bg-white/5 hover:bg-white/10 disabled:opacity-50 rounded-full text-slate-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] shrink-0"
           >
             ✕
           </button>
@@ -645,22 +674,23 @@ export default function NotifyPatientsModal({
 
             {/* Test email bar */}
             <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 flex flex-col gap-2">
-              <p className="text-xs font-semibold text-slate-300">
+              <label htmlFor="notify-test-email" className="text-xs font-semibold text-slate-300">
                 🧪 Enviar correo de prueba primero (recomendado)
-              </p>
+              </label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
+                  id="notify-test-email"
                   type="email"
                   value={testEmail}
                   onChange={(e) => setTestEmail(e.target.value)}
-                  placeholder="lx.garduno@gmail.com"
-                  className="flex-1 bg-[#0a0a0a] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-[#006828]"
+                  placeholder={currentUser?.email || "lx.garduno@gmail.com"}
+                  className="flex-1 bg-[#0a0a0a] border border-white/10 rounded-xl px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 />
                 <button
                   type="button"
                   onClick={handleSendTest}
                   disabled={sendingTest}
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-50 text-xs font-bold text-white transition-colors cursor-pointer shrink-0"
+                  className="px-4 min-h-[44px] sm:min-h-[38px] rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-50 text-xs font-bold text-white transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 >
                   {sendingTest ? "Enviando prueba..." : "Enviar prueba"}
                 </button>

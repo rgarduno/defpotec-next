@@ -27,7 +27,7 @@ export default function PeopleToggle({ value, onChange }: PeopleToggleProps) {
               role="radio"
               aria-checked={active}
               onClick={() => onChange(o.n)}
-              className={`flex items-center gap-2 sm:gap-3 rounded-xl border px-2.5 sm:px-3 py-3 text-left transition-all cursor-pointer ${
+              className={`flex items-center gap-2 sm:gap-3 rounded-xl border px-2.5 sm:px-3 py-3 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
                 active
                   ? "bg-[#006828]/20 border-[#006828] shadow-[0_0_12px_rgba(0,104,40,0.3)]"
                   : "bg-[#0a0a0a] border-white/10 hover:border-white/25"
@@ -36,13 +36,13 @@ export default function PeopleToggle({ value, onChange }: PeopleToggleProps) {
               <span className="text-xl sm:text-2xl leading-none shrink-0" aria-hidden>{o.icon}</span>
               <span className="flex flex-col min-w-0">
                 <span className={`text-sm font-bold whitespace-nowrap ${active ? "text-white" : "text-slate-200"}`}>{o.title}</span>
-                <span className="text-[11px] leading-tight text-slate-400">{o.subtitle}</span>
+                <span className="text-xs leading-tight text-slate-400">{o.subtitle}</span>
               </span>
             </button>
           );
         })}
       </div>
-      <p className="text-[11px] text-slate-500">Máximo 2 personas por registro. ¿Son más? Haz otro registro.</p>
+      <p className="text-xs text-slate-400">Máximo 2 personas por registro. ¿Son más? Haz otro registro.</p>
     </div>
   );
 }

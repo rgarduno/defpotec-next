@@ -137,15 +137,18 @@ export default function UsersTab() {
           <div className="w-full sm:w-auto relative">
             <input
               type="text"
+              aria-label="Buscar usuario por nombre o correo"
               placeholder="Buscar usuario por nombre o correo..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full sm:w-80 bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 pr-8 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+              className="w-full sm:w-80 bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 pr-11 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             />
             {searchTerm && (
               <button
+                type="button"
                 onClick={() => setSearchTerm("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white text-xs font-bold"
+                aria-label="Limpiar búsqueda de usuarios"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center text-slate-400 hover:text-white text-xs font-bold cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
                 ✕
               </button>
@@ -157,7 +160,7 @@ export default function UsersTab() {
               setUserToEdit(null);
               setIsUserModalOpen(true);
             }}
-            className="bg-[#006828] hover:bg-[#00501f] text-white px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-[0_0_15px_rgba(0,104,40,0.3)] cursor-pointer flex items-center justify-center gap-2 shrink-0"
+            className="bg-[#006828] hover:bg-[#00501f] text-white px-4 min-h-[44px] sm:min-h-[40px] rounded-xl font-bold text-xs sm:text-sm transition-all shadow-[0_0_15px_rgba(0,104,40,0.3)] cursor-pointer flex items-center justify-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -254,37 +257,43 @@ export default function UsersTab() {
                         <td className="p-4 text-center">
                           <div className="flex items-center justify-center gap-2">
                             <button
+                              type="button"
                               onClick={() => {
                                 setUserToEdit(user);
                                 setIsUserModalOpen(true);
                               }}
-                              className="p-1.5 bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
+                              aria-label={`Editar usuario ${user.name} ${user.lastname || ""}`.trim()}
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                               title="Editar usuario"
                             >
-                              <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                               </svg>
                             </button>
                             {!isSelfOrMasterAdmin ? (
                               <button
+                                type="button"
                                 onClick={() => {
                                   setUserToDelete(user);
                                   setIsConfirmOpen(true);
                                 }}
-                                className="p-1.5 bg-[#9B0000]/10 hover:bg-[#9B0000] text-[#9B0000] hover:text-white rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center"
+                                aria-label={`Eliminar usuario ${user.name} ${user.lastname || ""}`.trim()}
+                                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] bg-[#9B0000]/15 hover:bg-[#9B0000] text-red-400 hover:text-white rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                                 title="Eliminar usuario"
                               >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16" />
                                 </svg>
                               </button>
                             ) : (
                               <button
+                                type="button"
                                 disabled
-                                className="p-1.5 bg-white/5 text-slate-600 rounded-lg cursor-not-allowed inline-flex items-center justify-center opacity-40"
+                                aria-label="No puedes eliminar esta cuenta"
+                                className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] bg-white/5 text-slate-600 rounded-lg cursor-not-allowed inline-flex items-center justify-center opacity-40"
                                 title="No puedes eliminar tu propia cuenta ni administradores principales"
                               >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16" />
                                 </svg>
                               </button>

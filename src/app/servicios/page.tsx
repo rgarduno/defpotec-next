@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { Building2, Bus, CalendarCheck, Eye, Glasses, Microscope } from "lucide-react";
 import Header from "@/components/Header";
 
 const services = [
   {
-    icon: "👁️",
+    icon: Eye,
     tag: "Diagnóstico",
     title: "Examen Visual Computarizado",
     description:
@@ -18,7 +19,7 @@ const services = [
     accent: "#4ade80",
   },
   {
-    icon: "🚌",
+    icon: Bus,
     tag: "Campaña Móvil",
     title: "Revisión Visual a Domicilio",
     description:
@@ -29,7 +30,7 @@ const services = [
     accent: "#60a5fa",
   },
   {
-    icon: "🔬",
+    icon: Microscope,
     tag: "Especialidad",
     title: "Optometría Avanzada",
     description:
@@ -40,7 +41,7 @@ const services = [
     accent: "#c084fc",
   },
   {
-    icon: "👓",
+    icon: Glasses,
     tag: "Óptica",
     title: "Lentes y Armazones Premium",
     description:
@@ -51,7 +52,7 @@ const services = [
     accent: "#fbbf24",
   },
   {
-    icon: "🏥",
+    icon: Building2,
     tag: "Empresarial",
     title: "Programa para Empresas",
     description:
@@ -62,7 +63,7 @@ const services = [
     accent: "#4ade80",
   },
   {
-    icon: "📅",
+    icon: CalendarCheck,
     tag: "Agenda",
     title: "Citas en Línea 24/7",
     description:
@@ -139,7 +140,7 @@ export default function ServiciosPage() {
             backgroundSize: "60px 60px",
           }}
         />
-        <p className="text-[#006828] font-bold tracking-[0.2em] uppercase text-sm mb-4 relative z-10">
+        <p className="text-[#4ade80] font-bold tracking-[0.2em] uppercase text-sm mb-4 relative z-10">
           Lo que hacemos por ti
         </p>
         <h1 className="text-4xl md:text-6xl font-extrabold mb-6 relative z-10 leading-tight">
@@ -171,13 +172,15 @@ export default function ServiciosPage() {
       {/* Services Grid */}
       <div className="container mx-auto px-6 lg:px-16 pb-24">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-24">
-          {services.map((service, i) => (
+          {services.map((service, i) => {
+            const IconComponent = service.icon;
+            return (
             <motion.div
               key={i}
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.08 }}
-              className={`group relative flex flex-col gap-5 p-7 rounded-2xl border ${service.border} bg-gradient-to-br ${service.color} hover:scale-[1.02] transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,104,40,0.1)] overflow-hidden`}
+              className={`group relative flex flex-col gap-5 p-7 rounded-2xl border ${service.border} bg-gradient-to-br ${service.color} transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,104,40,0.1)] overflow-hidden`}
             >
               {/* Tag */}
               <span
@@ -188,7 +191,12 @@ export default function ServiciosPage() {
               </span>
 
               {/* Icon */}
-              <div className="text-5xl">{service.icon}</div>
+              <div
+                className="w-12 h-12 rounded-2xl flex items-center justify-center"
+                style={{ color: service.accent, background: `${service.accent}18` }}
+              >
+                <IconComponent className="w-6 h-6" aria-hidden="true" />
+              </div>
 
               {/* Content */}
               <div>
@@ -201,21 +209,22 @@ export default function ServiciosPage() {
                 <ul className="flex flex-col gap-2">
                   {service.features.map((feat, j) => (
                     <li key={j} className="flex items-center gap-2 text-sm text-slate-300">
-                      <span style={{ color: service.accent }}>✓</span>
+                      <span style={{ color: service.accent }} aria-hidden="true">✓</span>
                       {feat}
                     </li>
                   ))}
                 </ul>
               </div>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Testimonials */}
         <div className="relative">
           {/* Section Title */}
           <div className="text-center mb-12">
-            <p className="text-[#006828] font-bold tracking-[0.2em] uppercase text-sm mb-3">Voces de nuestros pacientes</p>
+            <p className="text-[#4ade80] font-bold tracking-[0.2em] uppercase text-sm mb-3">Voces de nuestros pacientes</p>
             <h2 className="text-3xl md:text-4xl font-extrabold">¿Qué dicen de nosotros?</h2>
           </div>
 
@@ -246,7 +255,7 @@ export default function ServiciosPage() {
                   </p>
                   <div>
                     <p className="font-bold text-white">{testimonials[activeTestimonial].name}</p>
-                    <p className="text-slate-500 text-sm">
+                    <p className="text-slate-400 text-sm">
                       {testimonials[activeTestimonial].role} · {testimonials[activeTestimonial].company}
                     </p>
                   </div>
@@ -255,12 +264,13 @@ export default function ServiciosPage() {
             </motion.div>
 
             {/* Selector pills */}
-            <div className="flex justify-center gap-3">
+            <div className="flex flex-wrap justify-center gap-3">
               {testimonials.map((t, i) => (
                 <button
+                  type="button"
                   key={i}
                   onClick={() => setActiveTestimonial(i)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                  className={`min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
                     activeTestimonial === i
                       ? "bg-[#006828] text-white shadow-[0_0_15px_rgba(0,104,40,0.4)]"
                       : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
@@ -278,7 +288,7 @@ export default function ServiciosPage() {
 
         {/* CTA Final */}
         <div className="relative mt-24 group">
-          <div className="absolute -inset-1 bg-gradient-to-r from-[#006828] via-[#eab308] to-[#9B0000] rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-700" />
+          <div className="absolute -inset-1 bg-gradient-to-r from-[#006828] via-[#eab308] to-[#9B0000] rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-300" />
           <div className="relative bg-[#161616] rounded-3xl p-10 md:p-16 text-center border border-white/10">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#006828] via-[#eab308] to-[#9B0000] rounded-t-3xl" />
             <h2 className="text-3xl md:text-4xl font-bold mb-4">¿Listo para ver mejor?</h2>
@@ -288,13 +298,13 @@ export default function ServiciosPage() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/jornadas"
-                className="px-8 py-4 bg-[#006828] hover:bg-[#00501f] text-white font-bold rounded-full transition-colors shadow-[0_0_20px_rgba(0,104,40,0.3)]"
+                className="min-h-[44px] inline-flex items-center justify-center px-8 py-4 bg-[#006828] hover:bg-[#00501f] text-white font-bold rounded-full transition-colors duration-200 shadow-[0_0_20px_rgba(0,104,40,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
                 Ver Campañas Activas
               </Link>
               <Link
                 href="/contacto"
-                className="px-8 py-4 border border-white/20 hover:border-[#006828] text-white font-bold rounded-full transition-colors"
+                className="min-h-[44px] inline-flex items-center justify-center px-8 py-4 border border-white/20 hover:border-[#006828] text-white font-bold rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
                 Contáctanos
               </Link>

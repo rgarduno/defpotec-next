@@ -189,50 +189,85 @@ export default function DashboardTab() {
         <div className="lg:col-span-2 bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex flex-col justify-between min-h-[280px]">
           <div>
             <h3 className="font-bold text-white text-sm uppercase tracking-wider mb-1">Distribución Mensual de Pacientes</h3>
-            <p className="text-xs text-slate-500">Total de citas registradas por mes.</p>
+            <p className="text-xs text-slate-400">Total de citas registradas por mes. Toca o pasa el cursor sobre una barra para ver el detalle.</p>
           </div>
           
-          <div className="flex items-end justify-between gap-2 h-40 pt-6 px-4">
+          <div className="flex items-end justify-between gap-1 sm:gap-2 h-44 pt-8 px-1 sm:px-4">
             {monthlyData.map((val, idx) => {
+              const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+              const monthShort = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
               const maxMonthlyVal = Math.max(...monthlyData, 5);
               const pctHeight = (val / maxMonthlyVal) * 100;
+              const isSelected = hoveredMonth === idx;
               return (
-                <div 
-                  key={idx} 
-                  className="flex flex-col items-center gap-1 group relative flex-1"
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`${monthNames[idx]}: ${val} ${val === 1 ? "cita" : "citas"}`}
+                  aria-pressed={isSelected}
+                  onClick={() => setHoveredMonth(prev => (prev === idx ? null : idx))}
                   onMouseEnter={() => setHoveredMonth(idx)}
                   onMouseLeave={() => setHoveredMonth(null)}
+                  onFocus={() => setHoveredMonth(idx)}
+                  onBlur={() => setHoveredMonth(null)}
+                  className="flex flex-col items-center gap-1 group relative flex-1 bg-transparent border-none p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] rounded-lg"
                 >
-                  {/* Hover Tooltip */}
+                  {/* Hover / Tap / Focus Tooltip */}
                   <AnimatePresence>
-                    {hoveredMonth === idx && (
+                    {isSelected && (
                       <motion.div 
                         initial={{ opacity: 0, y: 10, scale: 0.9 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.9 }}
-                        className="absolute bottom-[calc(100%+8px)] bg-[#1c1c1c] border border-006828/50 px-2.5 py-1 rounded-lg text-[10px] font-bold text-white shadow-xl z-20 whitespace-nowrap"
+                        className="absolute bottom-[calc(100%+8px)] bg-[#1c1c1c] border border-[#006828]/50 px-2.5 py-1 rounded-lg text-[10px] font-bold text-white shadow-xl z-20 whitespace-nowrap pointer-events-none"
                       >
-                        {val} {val === 1 ? "cita" : "citas"}
+                        {monthNames[idx]}: {val} {val === 1 ? "cita" : "citas"}
                       </motion.div>
                     )}
                   </AnimatePresence>
 
+                  {/* Value above non-zero bars */}
+                  <span className="text-[10px] font-bold text-slate-300 h-4 leading-4">
+                    {val > 0 ? val : ""}
+                  </span>
+
                   {/* Bar */}
-                  <div className="w-6 sm:w-8 bg-white/5 rounded-t-lg overflow-hidden h-[120px] flex items-end">
+                  <div className="w-5 sm:w-8 bg-white/5 rounded-t-lg overflow-hidden h-[112px] flex items-end">
                     <motion.div 
                       initial={{ height: 0 }}
                       animate={{ height: `${pctHeight}%` }}
                       transition={{ type: "spring", stiffness: 60, delay: idx * 0.02 }}
-                      className="w-full bg-[#006828] group-hover:bg-[#008f37] transition-colors rounded-t-lg"
+                      className={`w-full transition-colors rounded-t-lg ${
+                        isSelected ? "bg-[#4ade80]" : "bg-[#006828] group-hover:bg-[#008f37]"
+                      }`}
                     />
                   </div>
-                  <span className="text-[10px] text-slate-500 font-bold uppercase mt-1">
-                    {["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][idx]}
+                  <span className="text-[10px] text-slate-400 font-bold uppercase mt-1">
+                    {monthShort[idx]}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
+
+          {/* Screen-reader accessible data table */}
+          <table className="sr-only">
+            <caption>Distribución mensual de pacientes en {selectedYear}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Mes</th>
+                <th scope="col">Citas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {monthlyData.map((val, idx) => (
+                <tr key={idx}>
+                  <td>{["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"][idx]}</td>
+                  <td>{val}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
         {/* Chart 2: Top States */}
@@ -270,14 +305,15 @@ export default function DashboardTab() {
 
       {/* CAMPAIGNS LIST TABLES */}
       <div className="bg-[#111] border border-white/10 rounded-2xl overflow-hidden shadow-xl">
-        <div className="p-5 border-b border-white/5 bg-white/5 flex justify-between items-center">
+        <div className="p-5 border-b border-white/5 bg-white/5 flex flex-wrap justify-between items-center gap-3">
           <div>
             <h3 className="font-bold text-white text-sm uppercase tracking-wider">Jornadas de Salud Visual ({selectedYear})</h3>
             <p className="text-xs text-slate-400 mt-1">Directorio y agenda de campañas activas y concluidas.</p>
           </div>
           <button
+            type="button"
             onClick={handleCreateClick}
-            className="px-4 py-2 bg-[#006828] hover:bg-[#00501f] text-white rounded-xl text-xs font-bold transition-all shadow-[0_0_15px_rgba(0,104,40,0.3)] cursor-pointer"
+            className="px-4 min-h-[44px] sm:min-h-[36px] bg-[#006828] hover:bg-[#00501f] text-white rounded-xl text-xs font-bold transition-all shadow-[0_0_15px_rgba(0,104,40,0.3)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
           >
             + Crear Jornada
           </button>
@@ -291,7 +327,86 @@ export default function DashboardTab() {
             <div className="p-4 bg-white/2 border-b border-white/5">
               <span className="text-[10px] font-black uppercase text-[#4ade80] tracking-widest">Jornadas Activas ({activeCampaigns.length})</span>
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Cards - Active Campaigns */}
+            <div className="md:hidden divide-y divide-white/5">
+              {sortedActiveCampaigns.length === 0 ? (
+                <div className="p-8 text-center text-slate-500 text-sm">No hay jornadas activas registradas.</div>
+              ) : (
+                sortedActiveCampaigns.map((c) => (
+                  <div key={c.uuid} className="p-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-white text-sm">{c.title}</p>
+                        <p className="text-xs text-slate-400">Por: {c.author}</p>
+                      </div>
+                      <span className="text-xs font-semibold text-[#4ade80] shrink-0">
+                        {formatDateStr(c.date)}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-300">
+                      <p className="font-medium">{c.place}</p>
+                      <p className="text-slate-400">{c.municipality}, {c.state}</p>
+                    </div>
+                    <div className="flex flex-col gap-2 pt-1">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCampaignForNotify(c);
+                            setIsNotifyModalOpen(true);
+                          }}
+                          className="w-full px-3 min-h-[44px] bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-xl transition-all border border-[#006828]/35 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        >
+                          📣 Avisar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCampaignForPatients(c);
+                            setIsPatientsModalOpen(true);
+                          }}
+                          className="w-full px-3 min-h-[44px] bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-200 hover:text-white rounded-xl transition-all border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        >
+                          Ver Pacientes
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCampaignStatus(c)}
+                          className="flex-1 px-3 min-h-[44px] bg-[#9B0000]/15 hover:bg-[#9B0000] text-xs font-bold text-red-400 hover:text-white rounded-xl transition-all border border-[#9B0000]/30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        >
+                          Archivar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleEditClick(c)}
+                          aria-label={`Editar jornada ${c.title}`}
+                          className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center bg-white/5 hover:bg-[#006828] text-slate-300 hover:text-white rounded-xl border border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCampaignToDelete(c);
+                            setIsConfirmOpen(true);
+                          }}
+                          aria-label={`Eliminar jornada ${c.title}`}
+                          className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center bg-[#9B0000]/15 hover:bg-[#9B0000] text-red-400 hover:text-white rounded-xl border border-[#9B0000]/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Table - Active Campaigns */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-white/10 text-xs text-slate-400 uppercase tracking-widest bg-white/1">
@@ -328,44 +443,51 @@ export default function DashboardTab() {
                       <td className="p-4">
                         <div className="flex gap-2 justify-center items-center">
                           <button
+                            type="button"
                             onClick={() => {
                               setSelectedCampaignForNotify(c);
                               setIsNotifyModalOpen(true);
                             }}
-                            className="px-3 py-1 bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-full transition-all border border-[#006828]/35 cursor-pointer"
+                            className="px-3 py-1.5 bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-full transition-all border border-[#006828]/35 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                             title="Avisar por correo a pacientes anteriores de esta zona"
                           >
                             📣 Avisar
                           </button>
                           <button
+                            type="button"
                             onClick={() => {
                               setSelectedCampaignForPatients(c);
                               setIsPatientsModalOpen(true);
                             }}
-                            className="px-3 py-1 bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 hover:text-white rounded-full transition-all border border-white/10 cursor-pointer"
+                            className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 hover:text-white rounded-full transition-all border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                           >
                             Ver Pacientes
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleToggleCampaignStatus(c)}
-                            className="px-2 py-1 bg-[#9B0000]/10 hover:bg-[#9B0000] text-xs font-bold text-[#9B0000] hover:text-white rounded-full transition-all cursor-pointer"
+                            className="px-3 py-1.5 bg-[#9B0000]/15 hover:bg-[#9B0000] text-xs font-bold text-red-400 hover:text-white rounded-full transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                             title="Archivar"
                           >
                             Archivar
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleEditClick(c)}
-                            className="p-1 bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                            aria-label={`Editar jornada ${c.title}`}
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                             title="Editar"
                           >
                             ✏️
                           </button>
                           <button
+                            type="button"
                             onClick={() => {
                               setCampaignToDelete(c);
                               setIsConfirmOpen(true);
                             }}
-                            className="p-1 bg-[#9B0000]/10 hover:bg-[#9B0000] text-[#9B0000] hover:text-white rounded-lg transition-colors cursor-pointer"
+                            aria-label={`Eliminar jornada ${c.title}`}
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-[#9B0000]/15 hover:bg-[#9B0000] text-red-400 hover:text-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                             title="Eliminar"
                           >
                             🗑️
@@ -386,9 +508,80 @@ export default function DashboardTab() {
 
             {/* Inactive Campaigns */}
             <div className="p-4 bg-white/2 border-y border-white/5">
-              <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Historial / Concluidas ({inactiveCampaigns.length})</span>
+              <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Historial / Concluidas ({inactiveCampaigns.length})</span>
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Cards - Inactive Campaigns */}
+            <div className="md:hidden divide-y divide-white/5">
+              {sortedInactiveCampaigns.length === 0 ? (
+                <div className="p-8 text-center text-slate-500 text-sm">No hay jornadas archivadas.</div>
+              ) : (
+                sortedInactiveCampaigns.map((c) => (
+                  <div key={c.uuid} className="p-4 flex flex-col gap-3 opacity-85">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-slate-300 text-sm">{c.title}</p>
+                        <p className="text-xs text-slate-500">Por: {c.author}</p>
+                      </div>
+                      <span className="text-xs text-slate-400 shrink-0">
+                        {formatDateStr(c.date)}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      <p>{c.place}</p>
+                      <p className="text-slate-500">{c.municipality}, {c.state}</p>
+                    </div>
+                    <div className="flex flex-col gap-2 pt-1">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCampaignForNotify(c);
+                            setIsNotifyModalOpen(true);
+                          }}
+                          className="w-full px-3 min-h-[44px] bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-xl transition-all border border-[#006828]/35 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        >
+                          📣 Avisar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCampaignForPatients(c);
+                            setIsPatientsModalOpen(true);
+                          }}
+                          className="w-full px-3 min-h-[44px] bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-200 hover:text-white rounded-xl transition-all border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        >
+                          Ver Pacientes
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCampaignStatus(c)}
+                          className="flex-1 px-3 min-h-[44px] bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-xl transition-all border border-[#006828]/35 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        >
+                          Reactivar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCampaignToDelete(c);
+                            setIsConfirmOpen(true);
+                          }}
+                          aria-label={`Eliminar jornada archivada ${c.title}`}
+                          className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center bg-[#9B0000]/15 hover:bg-[#9B0000] text-red-400 hover:text-white rounded-xl border border-[#9B0000]/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Table - Inactive Campaigns */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-white/10 text-xs text-slate-500 uppercase tracking-widest bg-white/1">
@@ -409,15 +602,15 @@ export default function DashboardTab() {
                 </thead>
                 <tbody>
                   {sortedInactiveCampaigns.map(c => (
-                    <tr key={c.uuid} className="border-b border-white/5 hover:bg-white/1 text-sm text-slate-500">
+                    <tr key={c.uuid} className="border-b border-white/5 hover:bg-white/1 text-sm text-slate-400">
                       <td className="p-4">
-                        <p className="font-semibold text-slate-400">{c.title}</p>
-                        <p className="text-[10px]">Por: {c.author}</p>
+                        <p className="font-semibold text-slate-300">{c.title}</p>
+                        <p className="text-xs text-slate-500">Por: {c.author}</p>
                       </td>
                       <td className="p-4">{c.place}</td>
                       <td className="p-4 text-xs">
                         <p>{c.municipality}</p>
-                        <p className="font-bold uppercase text-[9px]">{c.state}</p>
+                        <p className="font-bold uppercase text-[10px]">{c.state}</p>
                       </td>
                       <td className="p-4 text-xs">
                         {formatDateStr(c.date)}
@@ -425,36 +618,42 @@ export default function DashboardTab() {
                       <td className="p-4">
                         <div className="flex gap-2 justify-center items-center">
                           <button
+                            type="button"
                             onClick={() => {
                               setSelectedCampaignForNotify(c);
                               setIsNotifyModalOpen(true);
                             }}
-                            className="px-3 py-1 bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-full transition-all border border-[#006828]/35 cursor-pointer"
+                            className="px-3 py-1.5 bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-full transition-all border border-[#006828]/35 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                             title="Avisar por correo a pacientes anteriores de esta zona"
                           >
                             📣 Avisar
                           </button>
                           <button
+                            type="button"
                             onClick={() => {
                               setSelectedCampaignForPatients(c);
                               setIsPatientsModalOpen(true);
                             }}
-                            className="px-3 py-1 bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 hover:text-white rounded-full transition-all border border-white/10 cursor-pointer"
+                            className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 hover:text-white rounded-full transition-all border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                           >
                             Ver Pacientes
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleToggleCampaignStatus(c)}
-                            className="px-2 py-1 bg-[#006828]/10 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-full transition-all cursor-pointer"
+                            className="px-3 py-1.5 bg-[#006828]/15 hover:bg-[#006828] text-xs font-bold text-[#4ade80] hover:text-white rounded-full transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                           >
                             Reactivar
                           </button>
                           <button
+                            type="button"
                             onClick={() => {
                               setCampaignToDelete(c);
                               setIsConfirmOpen(true);
                             }}
-                            className="p-1 bg-[#9B0000]/10 hover:bg-[#9B0000] text-[#9B0000] hover:text-white rounded-lg transition-colors cursor-pointer"
+                            aria-label={`Eliminar jornada archivada ${c.title}`}
+                            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-[#9B0000]/15 hover:bg-[#9B0000] text-red-400 hover:text-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                            title="Eliminar"
                           >
                             🗑️
                           </button>
@@ -464,7 +663,7 @@ export default function DashboardTab() {
                   ))}
                   {sortedInactiveCampaigns.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="p-8 text-center text-slate-600">No hay jornadas archivadas.</td>
+                      <td colSpan={5} className="p-8 text-center text-slate-500">No hay jornadas archivadas.</td>
                     </tr>
                   )}
                 </tbody>

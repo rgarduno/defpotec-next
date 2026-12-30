@@ -38,16 +38,27 @@ export default function SearchablePlaceSelect({
     setMounted(true);
   }, []);
 
-  // Auto-focus search input when opened
+  // Auto-focus search input & Escape to close when opened
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 100);
-    } else {
+    if (!isOpen) {
       setSearchQuery("");
       setSelectedStateFilter("all");
+      return;
     }
+    const timer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 100);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isOpen]);
 
   // Current selected contact
@@ -111,10 +122,9 @@ export default function SearchablePlaceSelect({
 
   return (
     <div className="relative w-full">
-      {/* Trigger Button */}
+      {/* Trigger Container (sibling buttons, no nested interactive elements) */}
       <div
-        onClick={() => setIsOpen(true)}
-        className={`w-full bg-[#0a0a0a] border transition-all rounded-xl p-3 text-left cursor-pointer flex items-center justify-between gap-3 ${
+        className={`w-full bg-[#0a0a0a] border transition-all rounded-xl flex items-center justify-between gap-1 ${
           isOpen
             ? "border-[#006828] shadow-[0_0_15px_rgba(0,104,40,0.2)]"
             : selectedContact
@@ -122,57 +132,65 @@ export default function SearchablePlaceSelect({
             : "border-white/10 hover:border-white/20"
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div
-            className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-              selectedContact
-                ? "bg-[#006828]/20 text-[#006828] border border-[#006828]/40"
-                : "bg-white/5 text-slate-400 border border-white/5"
-            }`}
-          >
-            <Building2 className="w-5 h-5" />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            {selectedContact ? (
-              <>
-                <p className="text-white text-sm font-semibold truncate">
-                  {selectedContact.place || selectedContact.contactName}
-                </p>
-                <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5 truncate">
-                  <MapPin className="w-3 h-3 text-[#006828] shrink-0" />
-                  <span className="truncate">
-                    {selectedContact.selectedMunicipality ? `${selectedContact.selectedMunicipality}, ` : ""}
-                    {selectedContact.selectedState || "Sin estado"}
-                  </span>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="text-slate-400 text-sm">Buscar o seleccionar lugar...</p>
-                <p className="text-slate-600 text-xs mt-0.5">Toca para filtrar por nombre, municipio o estado</p>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {selectedContact && (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="p-1 hover:bg-white/10 rounded-full text-slate-400 hover:text-white transition-colors"
-              title="Borrar selección"
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          className="flex items-center justify-between gap-3 min-w-0 flex-1 p-3 text-left cursor-pointer bg-transparent rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+        >
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div
+              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                selectedContact
+                  ? "bg-[#006828]/20 text-[#4ade80] border border-[#006828]/40"
+                  : "bg-white/5 text-slate-400 border border-white/5"
+              }`}
             >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+              <Building2 className="w-5 h-5" />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              {selectedContact ? (
+                <>
+                  <p className="text-white text-sm font-semibold truncate">
+                    {selectedContact.place || selectedContact.contactName}
+                  </p>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5 truncate">
+                    <MapPin className="w-3 h-3 text-[#4ade80] shrink-0" />
+                    <span className="truncate">
+                      {selectedContact.selectedMunicipality ? `${selectedContact.selectedMunicipality}, ` : ""}
+                      {selectedContact.selectedState || "Sin estado"}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-slate-400 text-sm">Buscar o seleccionar lugar...</p>
+                  <p className="text-slate-500 text-xs mt-0.5">Toca para filtrar por nombre, municipio o estado</p>
+                </>
+              )}
+            </div>
+          </div>
+
           <ChevronDown
-            className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-              isOpen ? "rotate-180 text-[#006828]" : ""
+            className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
+              isOpen ? "rotate-180 text-[#4ade80]" : ""
             }`}
           />
-        </div>
+        </button>
+
+        {selectedContact && (
+          <button
+            type="button"
+            onClick={handleClear}
+            aria-label="Borrar establecimiento seleccionado"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] mr-1 flex items-center justify-center hover:bg-white/10 rounded-full text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+            title="Borrar selección"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Hidden input to support HTML5 form required validation */}
@@ -201,11 +219,15 @@ export default function SearchablePlaceSelect({
 
                 {/* Modal Container */}
                 <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="place-select-dialog-title"
+                  data-nested-dialog="true"
                   initial={{ opacity: 0, y: 50, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 50, scale: 0.96 }}
                   transition={{ duration: 0.2 }}
-                  className="relative z-10 w-full max-w-2xl bg-[#161616] border border-white/15 rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col max-h-[85vh] md:max-h-[80vh] overflow-hidden"
+                  className="relative z-10 w-full max-w-2xl bg-[#161616] border border-white/15 rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col max-h-[85dvh] md:max-h-[80dvh] overflow-hidden"
                 >
                   {/* Decorative top accent */}
                   <div className="absolute top-0 left-0 w-full h-1 bg-[#006828]" />
@@ -213,11 +235,11 @@ export default function SearchablePlaceSelect({
                   {/* Header */}
                   <div className="p-5 pb-3 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#006828]/20 border border-[#006828]/30 flex items-center justify-center text-[#006828]">
+                      <div className="w-8 h-8 rounded-lg bg-[#006828]/20 border border-[#006828]/30 flex items-center justify-center text-[#4ade80]">
                         <Building2 className="w-4 h-4" />
                       </div>
                       <div>
-                        <h4 className="text-base font-bold text-white leading-tight">
+                        <h4 id="place-select-dialog-title" className="text-base font-bold text-white leading-tight">
                           Seleccionar Establecimiento
                         </h4>
                         <p className="text-xs text-slate-400">
@@ -228,7 +250,8 @@ export default function SearchablePlaceSelect({
                     <button
                       type="button"
                       onClick={() => setIsOpen(false)}
-                      className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                      aria-label="Cerrar selector de establecimiento"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -241,16 +264,18 @@ export default function SearchablePlaceSelect({
                       <input
                         ref={searchInputRef}
                         type="text"
+                        aria-label="Buscar establecimiento"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Buscar por lugar, municipio o estado (ej. Tenango, Toluca, Hotel)..."
-                        className="w-full bg-[#0a0a0a] border border-white/15 focus:border-[#006828] focus:ring-1 focus:ring-[#006828] rounded-xl pl-10 pr-9 py-3 text-white placeholder-slate-500 text-sm focus:outline-none transition-all"
+                        className="w-full bg-[#0a0a0a] border border-white/15 focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] rounded-xl pl-10 pr-12 py-3 text-white placeholder-slate-500 text-base sm:text-sm focus:outline-none transition-all"
                       />
                       {searchQuery && (
                         <button
                           type="button"
                           onClick={() => setSearchQuery("")}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
+                          aria-label="Limpiar búsqueda"
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center text-slate-400 hover:text-white rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -262,13 +287,13 @@ export default function SearchablePlaceSelect({
                   {availableStates.length > 0 && (
                     <div className="px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
                       <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
-                        <Filter className="w-3 h-3 text-[#006828]" />
+                        <Filter className="w-3 h-3 text-[#4ade80]" />
                         Estado:
                       </div>
                       <button
                         type="button"
                         onClick={() => setSelectedStateFilter("all")}
-                        className={`text-xs px-3 py-1.5 rounded-full font-medium transition-all shrink-0 cursor-pointer ${
+                        className={`text-xs px-3 py-1.5 min-h-[36px] rounded-full font-medium transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
                           selectedStateFilter === "all"
                             ? "bg-[#006828] text-white shadow-[0_0_10px_rgba(0,104,40,0.4)]"
                             : "bg-white/5 text-slate-400 hover:text-white hover:bg-white/10"
@@ -281,7 +306,7 @@ export default function SearchablePlaceSelect({
                           key={st.name}
                           type="button"
                           onClick={() => setSelectedStateFilter(st.name)}
-                          className={`text-xs px-3 py-1.5 rounded-full font-medium transition-all shrink-0 cursor-pointer ${
+                          className={`text-xs px-3 py-1.5 min-h-[36px] rounded-full font-medium transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
                             selectedStateFilter === st.name
                               ? "bg-[#006828] text-white shadow-[0_0_10px_rgba(0,104,40,0.4)]"
                               : "bg-white/5 text-slate-400 hover:text-white hover:bg-white/10"
@@ -306,7 +331,7 @@ export default function SearchablePlaceSelect({
                           setSearchQuery("");
                           setSelectedStateFilter("all");
                         }}
-                        className="text-[#006828] hover:underline font-medium text-xs cursor-pointer"
+                        className="text-[#4ade80] hover:underline font-medium text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] rounded"
                       >
                         Limpiar filtros
                       </button>
@@ -330,7 +355,7 @@ export default function SearchablePlaceSelect({
                             setSearchQuery("");
                             setSelectedStateFilter("all");
                           }}
-                          className="mt-4 px-4 py-2 bg-white/10 hover:bg-white/15 text-white rounded-full text-xs font-semibold transition-colors cursor-pointer"
+                          className="mt-4 px-4 min-h-[44px] sm:min-h-[36px] bg-white/10 hover:bg-white/15 text-white rounded-full text-xs font-semibold transition-colors cursor-pointer"
                         >
                           Mostrar todos los lugares
                         </button>
@@ -339,10 +364,11 @@ export default function SearchablePlaceSelect({
                       filteredContacts.map((c) => {
                         const isSelected = c.id === selectedPlaceId;
                         return (
-                          <div
+                          <button
                             key={c.id}
+                            type="button"
                             onClick={() => handleSelect(c.id)}
-                            className={`p-3.5 rounded-xl transition-all flex items-center justify-between gap-3 cursor-pointer group ${
+                            className={`w-full text-left p-3.5 rounded-xl transition-all flex items-center justify-between gap-3 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
                               isSelected
                                 ? "bg-[#006828]/20 border border-[#006828]/50"
                                 : "hover:bg-white/5 active:bg-white/10"
@@ -361,7 +387,7 @@ export default function SearchablePlaceSelect({
                               </div>
 
                               <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-1 truncate">
-                                <MapPin className="w-3.5 h-3.5 text-[#006828] shrink-0" />
+                                <MapPin className="w-3.5 h-3.5 text-[#4ade80] shrink-0" />
                                 <span className="truncate">
                                   {c.selectedMunicipality ? `${c.selectedMunicipality}` : ""}
                                   {c.address ? ` • ${c.address}` : ""}
@@ -381,12 +407,12 @@ export default function SearchablePlaceSelect({
                                   <Check className="w-4 h-4 stroke-[3]" />
                                 </div>
                               ) : (
-                                <div className="w-7 h-7 rounded-full border border-white/10 group-hover:border-[#006828] flex items-center justify-center text-transparent group-hover:text-[#006828] transition-colors">
+                                <div className="w-7 h-7 rounded-full border border-white/10 group-hover:border-[#4ade80] flex items-center justify-center text-transparent group-hover:text-[#4ade80] transition-colors">
                                   <Check className="w-3.5 h-3.5" />
                                 </div>
                               )}
                             </div>
-                          </div>
+                          </button>
                         );
                       })
                     )}

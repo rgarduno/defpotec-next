@@ -46,6 +46,27 @@ export default function UserModal({ isOpen, onClose, onUserAdded, userToEdit }: 
     }
   }, [userToEdit, isOpen]);
 
+  const handleResetAndClose = () => {
+    setName("");
+    setLastname("");
+    setEmail("");
+    setPassword("");
+    setUserRole("operator");
+    setActive(true);
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) {
+        handleResetAndClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, saving]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -135,32 +156,31 @@ export default function UserModal({ isOpen, onClose, onUserAdded, userToEdit }: 
     }
   };
 
-  const handleResetAndClose = () => {
-    setName("");
-    setLastname("");
-    setEmail("");
-    setPassword("");
-    setUserRole("operator");
-    setActive(true);
-    onClose();
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-sm"
+      onClick={() => {
+        if (!saving) handleResetAndClose();
+      }}
+    >
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="user-modal-title"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[#161616] border border-white/10 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl relative flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+        className="bg-[#161616] border border-white/10 w-full max-w-lg rounded-3xl overflow-y-auto max-h-[90dvh] shadow-2xl relative flex flex-col"
       >
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#006828] to-[#4ade80]" />
 
-        <div className="p-6 md:p-8 flex justify-between items-center border-b border-white/5">
+        <div className="p-6 md:p-8 flex justify-between items-center border-b border-white/5 shrink-0">
           <div>
             <span className="text-[10px] bg-[#006828]/25 text-[#4ade80] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
               Control de Personal
             </span>
-            <h3 className="text-xl font-bold text-white mt-1">
+            <h3 id="user-modal-title" className="text-xl font-bold text-white mt-1">
               {isEdit ? "Editar Usuario" : "Registrar Nuevo Usuario"}
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -170,8 +190,10 @@ export default function UserModal({ isOpen, onClose, onUserAdded, userToEdit }: 
             </p>
           </div>
           <button
+            type="button"
             onClick={handleResetAndClose}
-            className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
+            aria-label="Cerrar modal"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
           >
             ✕
           </button>
@@ -180,42 +202,45 @@ export default function UserModal({ isOpen, onClose, onUserAdded, userToEdit }: 
         <form onSubmit={handleSubmit} className="p-6 md:p-8 flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-slate-400">
-                Nombre(s) <span className="text-[#9B0000]">*</span>
+              <label htmlFor="user-modal-name" className="text-xs text-slate-400">
+                Nombre(s) <span className="text-red-400">*</span>
               </label>
               <input
+                id="user-modal-name"
                 type="text"
                 placeholder="Ej. Roberto"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 required
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-slate-400">Apellidos</label>
+              <label htmlFor="user-modal-lastname" className="text-xs text-slate-400">Apellidos</label>
               <input
+                id="user-modal-lastname"
                 type="text"
                 placeholder="Ej. Gómez"
                 value={lastname}
                 onChange={(e) => setLastname(e.target.value)}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-slate-400">
-                Correo Electrónico <span className="text-[#9B0000]">*</span>
+              <label htmlFor="user-modal-email" className="text-xs text-slate-400">
+                Correo Electrónico <span className="text-red-400">*</span>
               </label>
               <input
+                id="user-modal-email"
                 type="email"
                 placeholder="ejemplo@defpotec.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 required
                 disabled={isEdit}
               />
@@ -223,15 +248,16 @@ export default function UserModal({ isOpen, onClose, onUserAdded, userToEdit }: 
 
             {!isEdit && (
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-slate-400">
-                  Contraseña Inicial <span className="text-[#9B0000]">*</span>
+                <label htmlFor="user-modal-password" className="text-xs text-slate-400">
+                  Contraseña Inicial <span className="text-red-400">*</span>
                 </label>
                 <input
+                  id="user-modal-password"
                   type="password"
                   placeholder="Mínimo 6 caracteres"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                   required={!isEdit}
                   minLength={6}
                 />
@@ -241,13 +267,14 @@ export default function UserModal({ isOpen, onClose, onUserAdded, userToEdit }: 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-slate-400">
-                Rol / Nivel de Acceso <span className="text-[#9B0000]">*</span>
+              <label htmlFor="user-modal-role" className="text-xs text-slate-400">
+                Rol / Nivel de Acceso <span className="text-red-400">*</span>
               </label>
               <select
+                id="user-modal-role"
                 value={userRole}
                 onChange={(e) => setUserRole(e.target.value as any)}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-[#006828] cursor-pointer"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] cursor-pointer"
               >
                 <option value="operator">Optometrista / Operador</option>
                 <option value="admin">CEO / Administrador</option>
@@ -256,11 +283,12 @@ export default function UserModal({ isOpen, onClose, onUserAdded, userToEdit }: 
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-slate-400">Estado de Acceso</label>
+              <label htmlFor="user-modal-status" className="text-xs text-slate-400">Estado de Acceso</label>
               <select
+                id="user-modal-status"
                 value={active ? "active" : "inactive"}
                 onChange={(e) => setActive(e.target.value === "active")}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-[#006828] cursor-pointer"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] cursor-pointer"
               >
                 <option value="active">Activo</option>
                 <option value="inactive">Inactivo / Suspendido</option>
@@ -272,14 +300,14 @@ export default function UserModal({ isOpen, onClose, onUserAdded, userToEdit }: 
             <button
               type="button"
               onClick={handleResetAndClose}
-              className="px-6 py-2.5 border border-white/10 hover:border-white/20 rounded-full text-sm font-bold text-slate-300 hover:text-white transition-colors cursor-pointer bg-transparent"
+              className="px-6 min-h-[44px] border border-white/10 hover:border-white/20 rounded-full text-sm font-bold text-slate-300 hover:text-white transition-colors cursor-pointer bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white rounded-full font-bold text-sm shadow-[0_0_15px_rgba(0,104,40,0.3)] transition-all cursor-pointer flex items-center gap-2"
+              className="px-6 min-h-[44px] bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white rounded-full font-bold text-sm shadow-[0_0_15px_rgba(0,104,40,0.3)] transition-all cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             >
               {saving ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

@@ -49,6 +49,7 @@ export default function DirectoryTab() {
 
   const [contactForm, setContactForm] = useState(defaultContactForm);
   const [editingContactId, setEditingContactId] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
 
@@ -143,10 +144,15 @@ export default function DirectoryTab() {
       return toast.error("El teléfono fijo debe tener exactamente 10 dígitos (ej. 5512345678).");
     }
 
-    const success = await handleContactSubmit(contactForm, editingContactId);
-    if (success) {
-      setContactForm(defaultContactForm);
-      setEditingContactId("");
+    setSubmitting(true);
+    try {
+      const success = await handleContactSubmit(contactForm, editingContactId);
+      if (success) {
+        setContactForm(defaultContactForm);
+        setEditingContactId("");
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -183,131 +189,142 @@ export default function DirectoryTab() {
         
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-slate-400">Nombre del Contacto <span className="text-[#9B0000]">*</span></label>
+            <label htmlFor="dir-contact-name" className="text-xs text-slate-400">Nombre del Contacto <span className="text-red-400">*</span></label>
             <input
+              id="dir-contact-name"
               type="text"
               placeholder="Nombre responsable"
               value={contactForm.contactName}
               onChange={e => setContactForm({ ...contactForm, contactName: e.target.value })}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               required
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-slate-400">Nombre del Establecimiento <span className="text-[#9B0000]">*</span></label>
+            <label htmlFor="dir-place" className="text-xs text-slate-400">Nombre del Establecimiento <span className="text-red-400">*</span></label>
             <input
+              id="dir-place"
               type="text"
               placeholder="Ej. Hotel Jardín, Plaza Central"
               value={contactForm.place}
               onChange={e => setContactForm({ ...contactForm, place: e.target.value })}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               required
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-slate-400">Teléfono</label>
+              <label htmlFor="dir-telephone" className="text-xs text-slate-400">Teléfono</label>
               <input
+                id="dir-telephone"
                 type="text"
                 placeholder="Oficina"
                 value={contactForm.telephone}
                 onChange={e => setContactForm({ ...contactForm, telephone: e.target.value })}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-xs focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-slate-400">Celular</label>
+              <label htmlFor="dir-cellphone" className="text-xs text-slate-400">Celular</label>
               <input
+                id="dir-cellphone"
                 type="text"
                 placeholder="WhatsApp"
                 value={contactForm.cellphone}
                 onChange={e => setContactForm({ ...contactForm, cellphone: e.target.value })}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-xs focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-slate-400">Estado <span className="text-[#9B0000]">*</span></label>
+              <label htmlFor="dir-state" className="text-xs text-slate-400">Estado <span className="text-red-400">*</span></label>
               <input
+                id="dir-state"
                 type="text"
                 placeholder="Ej. Puebla, Hidalgo"
                 value={contactForm.selectedState}
                 onChange={e => setContactForm({ ...contactForm, selectedState: e.target.value })}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-xs focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 required
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-slate-400">Municipio <span className="text-[#9B0000]">*</span></label>
+              <label htmlFor="dir-municipality" className="text-xs text-slate-400">Municipio <span className="text-red-400">*</span></label>
               <input
+                id="dir-municipality"
                 type="text"
                 placeholder="Ej. Huasca, Pahuatlán"
                 value={contactForm.selectedMunicipality}
                 onChange={e => setContactForm({ ...contactForm, selectedMunicipality: e.target.value })}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-xs focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 required
               />
             </div>
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-slate-400">Dirección Física <span className="text-[#9B0000]">*</span></label>
+            <label htmlFor="dir-address" className="text-xs text-slate-400">Dirección Física <span className="text-red-400">*</span></label>
             <input
+              id="dir-address"
               type="text"
               placeholder="Calle, Número, Colonia, CP"
               value={contactForm.address}
               onChange={e => setContactForm({ ...contactForm, address: e.target.value })}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               required
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-slate-400">Link de Google Maps</label>
+            <label htmlFor="dir-maps" className="text-xs text-slate-400">Link de Google Maps</label>
             <input
+              id="dir-maps"
               type="text"
               placeholder="https://maps.google.com/..."
               value={contactForm.maps}
               onChange={e => setContactForm({ ...contactForm, maps: e.target.value })}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828]"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-slate-400">Horario de Atención</label>
+              <label htmlFor="dir-schedule" className="text-xs text-slate-400">Horario de Atención</label>
               <input
+                id="dir-schedule"
                 type="text"
                 placeholder="Ej. 10AM a 6PM"
                 value={contactForm.schedule}
                 onChange={e => setContactForm({ ...contactForm, schedule: e.target.value })}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-xs focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-slate-400">Precio Base ($)</label>
+              <label htmlFor="dir-price" className="text-xs text-slate-400">Precio Base ($)</label>
               <input
+                id="dir-price"
                 type="text"
                 placeholder="Ej. 249"
                 value={contactForm.price}
                 onChange={e => setContactForm({ ...contactForm, price: e.target.value })}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-xs focus:outline-none focus:border-[#006828]"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               />
             </div>
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-slate-400">Notas Adicionales</label>
+            <label htmlFor="dir-notes" className="text-xs text-slate-400">Notas Adicionales</label>
             <textarea
+              id="dir-notes"
               rows={2}
               placeholder="Observaciones..."
               value={contactForm.notes}
               onChange={e => setContactForm({ ...contactForm, notes: e.target.value })}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#006828] resize-none"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-base sm:text-sm focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] resize-none"
             />
           </div>
 
@@ -316,16 +333,17 @@ export default function DirectoryTab() {
               <button
                 type="button"
                 onClick={cancelEditContact}
-                className="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl border border-white/10 transition-colors text-sm cursor-pointer"
+                className="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold min-h-[44px] rounded-xl border border-white/10 transition-colors text-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
                 Cancelar
               </button>
             )}
             <button
               type="submit"
-              className="flex-grow bg-[#006828] hover:bg-[#00501f] text-white font-bold py-3 rounded-xl transition-colors text-sm shadow-[0_0_15px_rgba(0,104,40,0.3)] cursor-pointer"
+              disabled={submitting}
+              className="flex-grow bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white font-bold min-h-[44px] rounded-xl transition-colors text-sm shadow-[0_0_15px_rgba(0,104,40,0.3)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             >
-              {editingContactId ? "Guardar Cambios" : "Crear Contacto"}
+              {submitting ? "Guardando..." : editingContactId ? "Guardar Cambios" : "Crear Contacto"}
             </button>
           </div>
         </form>
@@ -386,18 +404,22 @@ export default function DirectoryTab() {
                         <td className="p-4 text-center">
                           <div className="flex gap-2 justify-center">
                             <button
+                              type="button"
                               onClick={() => openEditContact(contact)}
-                              className="p-1.5 bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                              aria-label={`Editar establecimiento ${contact.place || contact.contactName}`}
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                               title="Editar"
                             >
                               ✏️
                             </button>
                             <button
+                              type="button"
                               onClick={() => {
                                 setContactToDelete(contact);
                                 setIsConfirmOpen(true);
                               }}
-                              className="p-1.5 bg-[#9B0000]/10 hover:bg-[#9B0000] text-[#9B0000] hover:text-white rounded-lg transition-colors cursor-pointer"
+                              aria-label={`Eliminar establecimiento ${contact.place || contact.contactName}`}
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center bg-[#9B0000]/15 hover:bg-[#9B0000] text-red-400 hover:text-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                               title="Eliminar"
                             >
                               🗑️
@@ -414,22 +436,24 @@ export default function DirectoryTab() {
         </div>
 
         {/* PAGINATION CONTROLS */}
-        <div className="p-4 border-t border-white/5 bg-white/2 flex items-center justify-between text-xs text-slate-400">
+        <div className="p-4 border-t border-white/5 bg-white/2 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
           <div>
             Mostrando {contacts.length > 0 ? (currentPage - 1) * PAGE_SIZE + 1 : 0} - {Math.min(currentPage * PAGE_SIZE, totalCount)} de {totalCount} sucursales
           </div>
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={handlePrevPage}
               disabled={currentPage === 1 || loading}
-              className="px-3 py-1.5 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 text-white font-bold rounded-lg border border-white/10 transition-colors cursor-pointer"
+              className="px-4 min-h-[44px] sm:min-h-[36px] bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 text-white font-bold rounded-lg border border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             >
               Anterior
             </button>
             <button
+              type="button"
               onClick={handleNextPage}
               disabled={currentPage >= Math.ceil(totalCount / PAGE_SIZE) || loading}
-              className="px-3 py-1.5 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 text-white font-bold rounded-lg border border-white/10 transition-colors cursor-pointer"
+              className="px-4 min-h-[44px] sm:min-h-[36px] bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-white/5 text-white font-bold rounded-lg border border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             >
               Siguiente
             </button>

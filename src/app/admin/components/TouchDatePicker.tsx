@@ -128,15 +128,22 @@ export default function TouchDatePicker({
     setMounted(true);
   }, []);
 
-  // When value changes or modal opens, sync calendar view to the value date
+  // When value changes or modal opens, sync calendar view & attach Escape listener
   useEffect(() => {
-    if (isOpen) {
-      const p = parseYMD(value) || parseYMD(referenceStartDate);
-      if (p) {
-        setViewYear(p.year);
-        setViewMonth(p.month);
-      }
+    if (!isOpen) return;
+    const p = parseYMD(value) || parseYMD(referenceStartDate);
+    if (p) {
+      setViewYear(p.year);
+      setViewMonth(p.month);
     }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, value, referenceStartDate]);
 
   // Formatted Spanish date label for trigger display
@@ -256,9 +263,9 @@ export default function TouchDatePicker({
     <div className="relative w-full flex flex-col gap-1.5">
       {/* Label with contextual badge */}
       <div className="flex items-center justify-between">
-        <label className="text-xs text-slate-400 flex items-center gap-1.5">
+        <span className="text-xs text-slate-400 flex items-center gap-1.5">
           <span>{label}</span>
-          {required && <span className="text-[#9B0000]">*</span>}
+          {required && <span className="text-red-400">*</span>}
           <span
             className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${
               isEndType
@@ -268,7 +275,7 @@ export default function TouchDatePicker({
           >
             {isEndType ? "Cierre" : "Inicio"}
           </span>
-        </label>
+        </span>
         {readableDate && (
           <span className="text-[11px] text-slate-400 font-mono hidden sm:inline">
             {value}
@@ -277,9 +284,12 @@ export default function TouchDatePicker({
       </div>
 
       {/* Trigger Button - Distinctive and contextual for Inicio vs Cierre */}
-      <div
+      <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className={`w-full bg-[#0a0a0a] border rounded-xl p-3 text-left cursor-pointer flex items-center justify-between gap-3 transition-all ${
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        className={`w-full bg-[#0a0a0a] border rounded-xl p-3 text-left cursor-pointer flex items-center justify-between gap-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
           isOpen
             ? isEndType
               ? "border-[#9B0000] shadow-[0_0_15px_rgba(155,0,0,0.2)]"
@@ -356,10 +366,7 @@ export default function TouchDatePicker({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-colors"
-          >
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/5 text-slate-300 border border-white/10">
             {value
               ? isEndType && referenceStartDate === value
                 ? "Extender"
@@ -367,9 +374,9 @@ export default function TouchDatePicker({
               : isEndType
               ? "Elegir fin"
               : "Elegir inicio"}
-          </button>
+          </span>
         </div>
-      </div>
+      </button>
 
       {/* Hidden input to ensure HTML5 form validation checks */}
       {required && (
@@ -394,6 +401,10 @@ export default function TouchDatePicker({
 
                 {/* Calendar Card */}
                 <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="date-picker-dialog-title"
+                  data-nested-dialog="true"
                   initial={{ opacity: 0, y: 50, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 50, scale: 0.96 }}
@@ -424,7 +435,7 @@ export default function TouchDatePicker({
                         )}
                       </div>
                       <div>
-                        <h4 className="text-base font-bold text-white leading-tight">
+                        <h4 id="date-picker-dialog-title" className="text-base font-bold text-white leading-tight">
                           {isEndType ? "Fecha de Cierre (Término)" : "Fecha de Inicio (Arranque)"}
                         </h4>
                         <p className="text-xs text-slate-400">
@@ -439,7 +450,8 @@ export default function TouchDatePicker({
                     <button
                       type="button"
                       onClick={() => setIsOpen(false)}
-                      className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                      aria-label="Cerrar calendario"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -519,7 +531,8 @@ export default function TouchDatePicker({
                     <button
                       type="button"
                       onClick={prevMonth}
-                      className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-300 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+                      aria-label="Mes anterior"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-300 hover:text-white flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                       title="Mes anterior"
                     >
                       <ChevronLeft className="w-5 h-5" />
@@ -534,7 +547,8 @@ export default function TouchDatePicker({
                     <button
                       type="button"
                       onClick={nextMonth}
-                      className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-300 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+                      aria-label="Mes siguiente"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-300 hover:text-white flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                       title="Mes siguiente"
                     >
                       <ChevronRight className="w-5 h-5" />
@@ -544,7 +558,7 @@ export default function TouchDatePicker({
                   {/* Weekday Names Header */}
                   <div className="px-4 grid grid-cols-7 gap-1 text-center py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     {WEEKDAY_SHORT.map((wd, i) => (
-                      <div key={wd} className={i === 0 || i === 6 ? "text-[#006828]" : ""}>
+                      <div key={wd} className={i === 0 || i === 6 ? "text-[#4ade80]" : ""}>
                         {wd}
                       </div>
                     ))}
@@ -564,7 +578,7 @@ export default function TouchDatePicker({
                           type="button"
                           disabled={!!isPastMin}
                           onClick={() => handleSelectDay(cell.ymd)}
-                          className={`h-10 rounded-xl text-sm font-semibold flex items-center justify-center relative transition-all cursor-pointer ${
+                          className={`min-h-[44px] sm:min-h-[40px] rounded-xl text-sm font-semibold flex items-center justify-center relative transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80] ${
                             isSelected
                               ? isEndType
                                 ? "bg-[#9B0000] text-white shadow-[0_0_15px_rgba(155,0,0,0.6)] font-bold scale-105 z-10"
@@ -582,7 +596,7 @@ export default function TouchDatePicker({
 
                           {/* Subtle today indicator */}
                           {isToday && !isSelected && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#006828] absolute bottom-1 left-1/2 -translate-x-1/2" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] absolute bottom-1 left-1/2 -translate-x-1/2" />
                           )}
                         </button>
                       );

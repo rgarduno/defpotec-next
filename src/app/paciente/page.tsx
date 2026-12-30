@@ -6,7 +6,7 @@ import { collection, query, where, getDocs, doc, getDoc, updateDoc, setDoc } fro
 import { auth, db } from "@/firebase/config";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import Header from "@/components/Header";
 import { formatHourLabel, dayKeyToLongLabel, describeBooking } from "@/utils/timeSlots";
 
@@ -31,10 +31,14 @@ export default function PacientePage() {
   const [user, setUser] = useState<User | null>(null);
   const [appointments, setAppointments] = useState<PatientAppointment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   
   // Link folio state
   const [folioCodeToLink, setFolioCodeToLink] = useState("");
   const [linking, setLinking] = useState(false);
+
+  // Copy feedback state
+  const [copiedFolioId, setCopiedFolioId] = useState<string | null>(null);
 
   // Profile state
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -43,6 +47,17 @@ export default function PacientePage() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const router = useRouter();
+
+  useEffect(() => {
+    if (!isProfileOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsProfileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isProfileOpen]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -58,6 +73,7 @@ export default function PacientePage() {
   }, [router]);
 
   const fetchAppointments = async (email: string) => {
+    setFetchError(null);
     try {
       // Query from appointments collection matching current user email
       const q = query(
@@ -81,9 +97,24 @@ export default function PacientePage() {
       setAppointments(data);
     } catch (error) {
       console.error("Error fetching appointments:", error);
+      setFetchError("No pudimos cargar tus citas. Verifica tu conexión e intenta nuevamente.");
       toast.error("Error al cargar tus citas.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCopyFolio = async (appointmentId: string, folioCode: string) => {
+    if (!folioCode) return;
+    try {
+      await navigator.clipboard.writeText(folioCode);
+      setCopiedFolioId(appointmentId);
+      toast.success("¡Código de folio copiado!");
+      setTimeout(() => {
+        setCopiedFolioId((prev) => (prev === appointmentId ? null : prev));
+      }, 2000);
+    } catch {
+      toast.error("No se pudo copiar automáticamente. Selecciona el folio manualmente.");
     }
   };
 
@@ -182,14 +213,17 @@ export default function PacientePage() {
   if (loading || !user) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-[#006828] border-t-transparent rounded-full animate-spin" />
+        <div
+          role="status"
+          aria-label="Cargando"
+          className="w-12 h-12 border-4 border-[#006828] border-t-transparent rounded-full animate-spin"
+        />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white flex flex-col font-sans">
-      <Toaster position="top-right" />
       <Header />
 
       <main className="flex-1 container mx-auto px-6 py-12 max-w-4xl">
@@ -204,16 +238,18 @@ export default function PacientePage() {
               Aquí puedes ver los pases digitales de tus citas visuales registradas con tu cuenta <strong className="text-white">{user.email}</strong>.
             </p>
           </div>
-          <div className="flex gap-3 shrink-0">
+          <div className="flex flex-wrap gap-3 shrink-0">
             <button
+              type="button"
               onClick={openProfile}
-              className="px-6 py-2.5 border border-white/10 hover:border-[#006828] hover:bg-[#006828]/10 rounded-full text-sm font-semibold text-white transition-all"
+              className="min-h-[44px] px-6 py-2.5 border border-white/10 hover:border-[#006828] hover:bg-[#006828]/10 rounded-full text-sm font-semibold text-white transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             >
               👤 Mi Perfil
             </button>
             <button
+              type="button"
               onClick={handleLogout}
-              className="px-6 py-2.5 border border-white/10 hover:border-[#9B0000] hover:bg-[#9B0000]/10 rounded-full text-sm font-semibold text-slate-300 hover:text-white transition-all"
+              className="min-h-[44px] px-6 py-2.5 border border-white/10 hover:border-[#9B0000] hover:bg-[#9B0000]/10 rounded-full text-sm font-semibold text-slate-300 hover:text-white transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
             >
               Cerrar Sesión
             </button>
@@ -223,30 +259,53 @@ export default function PacientePage() {
         {/* Citas List */}
         <div>
           <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-            <span>🎟️</span> Mis Pases de Citas
+            <span aria-hidden="true">🎟️</span> Mis Pases de Citas
           </h2>
 
-          {appointments.length === 0 ? (
-            <div className="bg-[#161616]/60 border border-dashed border-white/10 rounded-3xl p-12 text-center flex flex-col items-center gap-4">
-              <span className="text-5xl">👁️</span>
-              <h3 className="text-xl font-bold text-slate-300">No tienes citas agendadas</h3>
-              <p className="text-slate-500 text-sm max-w-sm mb-2">
+          {fetchError ? (
+            <div
+              role="alert"
+              className="bg-[#161616]/80 border border-red-500/30 rounded-3xl p-10 text-center flex flex-col items-center gap-4"
+            >
+              <span className="text-4xl" aria-hidden="true">⚠️</span>
+              <h3 className="text-xl font-bold text-white">Error al cargar tus citas</h3>
+              <p className="text-slate-400 text-sm max-w-md">{fetchError}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  fetchAppointments(user.email || "");
+                }}
+                className="min-h-[44px] px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full font-bold transition-all text-sm shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : appointments.length === 0 ? (
+            <div className="bg-[#161616]/60 border border-dashed border-white/10 rounded-3xl p-8 md:p-12 text-center flex flex-col items-center gap-4">
+              <span className="text-5xl" aria-hidden="true">👁️</span>
+              <h3 className="text-xl font-bold text-slate-200">No tienes citas agendadas</h3>
+              <p className="text-slate-400 text-sm max-w-sm mb-2">
                 No encontramos registros de citas asociados a tu correo electrónico en este momento. Si ya tienes un código de folio físico, vincúlalo a continuación:
               </p>
               
               <form onSubmit={handleLinkFolio} className="flex flex-col md:flex-row gap-2 w-full max-w-md">
+                <label htmlFor="link-folio-empty" className="sr-only">
+                  Código de folio físico
+                </label>
                 <input 
+                  id="link-folio-empty"
                   type="text" 
                   placeholder="Ej. DEF-1234" 
                   value={folioCodeToLink}
                   onChange={(e) => setFolioCodeToLink(e.target.value.toUpperCase())}
-                  className="flex-1 bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] transition-colors font-mono uppercase"
+                  className="flex-1 bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors font-mono uppercase"
                   required
                 />
                 <button 
                   type="submit"
                   disabled={linking}
-                  className="px-6 py-3 bg-[#0a0a0a] border border-white/10 hover:border-[#006828] hover:bg-[#006828]/20 disabled:opacity-50 text-white rounded-xl font-bold transition-all text-sm shrink-0 whitespace-nowrap"
+                  className="min-h-[44px] px-6 py-3 bg-[#0a0a0a] border border-white/10 hover:border-[#006828] hover:bg-[#006828]/20 disabled:opacity-50 text-white rounded-xl font-bold transition-all text-sm shrink-0 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 >
                   {linking ? "Vinculando..." : "Vincular Folio"}
                 </button>
@@ -254,13 +313,13 @@ export default function PacientePage() {
 
               <div className="flex items-center gap-4 w-full max-w-md my-2">
                 <div className="h-px bg-white/10 flex-1" />
-                <span className="text-xs text-slate-500 font-medium">O</span>
+                <span className="text-xs text-slate-400 font-medium">O</span>
                 <div className="h-px bg-white/10 flex-1" />
               </div>
 
               <Link
                 href="/jornadas"
-                className="px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full font-bold transition-all text-sm shadow-md"
+                className="min-h-[44px] inline-flex items-center justify-center px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full font-bold transition-all text-sm shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
               >
                 Agendar Nueva Cita
               </Link>
@@ -276,14 +335,14 @@ export default function PacientePage() {
                   <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#006828] to-[#9B0000]" />
 
                   {/* Circular cutouts for ticket look */}
-                  <div className="absolute left-[-8px] top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#0a0a0a] border-r border-white/10" />
-                  <div className="absolute right-[-8px] top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#0a0a0a] border-l border-white/10" />
+                  <div aria-hidden="true" className="absolute left-[-8px] top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#0a0a0a] border-r border-white/10" />
+                  <div aria-hidden="true" className="absolute right-[-8px] top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#0a0a0a] border-l border-white/10" />
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6">
                     {/* Column 1: Campaign details */}
                     <div className="md:col-span-2 flex flex-col justify-between gap-4">
                       <div>
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#006828]/25 text-[#4ade80] uppercase tracking-wider mb-2">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#006828]/25 text-[#4ade80] uppercase tracking-wider mb-2">
                           {appointment.jornadaState || "Campaña"}
                         </span>
                         <h3 className="text-lg font-bold text-white leading-tight">
@@ -296,9 +355,9 @@ export default function PacientePage() {
 
                         {appointment.hour ? (
                           <div className="mt-3 inline-flex items-center gap-3 rounded-xl bg-[#006828]/15 border border-[#006828]/35 px-4 py-2.5">
-                            <span className="text-2xl" aria-hidden>🕐</span>
+                            <span className="text-2xl" aria-hidden="true">🕐</span>
                             <div>
-                              <p className="text-[10px] font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
+                              <p className="text-xs font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
                               <p className="text-base font-bold text-white first-letter:uppercase">
                                 {dayKeyToLongLabel(appointment.appointmentDay)
                                   ? `${dayKeyToLongLabel(appointment.appointmentDay)}, `
@@ -312,7 +371,7 @@ export default function PacientePage() {
                                     .join(" · ")}
                                 </p>
                               )}
-                              <p className="text-[10px] text-slate-400">Llega 10 minutos antes</p>
+                              <p className="text-xs text-slate-400 mt-0.5">Llega 10 minutos antes</p>
                             </div>
                           </div>
                         ) : (
@@ -323,34 +382,63 @@ export default function PacientePage() {
                         )}
                       </div>
 
-                      <div className="text-xs text-slate-500">
-                        <p>Registrado a nombre de: <strong className="text-slate-300">{appointment.name}</strong></p>
-                        <p className="mt-0.5">Personas registradas: <strong className="text-slate-300">{appointment.numberOfPatients} {appointment.numberOfPatients === 1 ? "paciente" : "pacientes"}</strong></p>
+                      <div className="text-xs text-slate-400">
+                        <p>Registrado a nombre de: <strong className="text-slate-200">{appointment.name}</strong></p>
+                        <p className="mt-0.5">Personas registradas: <strong className="text-slate-200">{appointment.numberOfPatients} {appointment.numberOfPatients === 1 ? "paciente" : "pacientes"}</strong></p>
                       </div>
                     </div>
 
                     {/* Column 2: Folio code / actions */}
                     <div className="flex flex-col items-center justify-center bg-[#0a0a0a]/50 rounded-xl p-4 border border-white/5 relative">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">CÓDIGO DE FOLIO</p>
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">CÓDIGO DE FOLIO</p>
                       <span className="text-2xl font-black font-mono text-[#4ade80] tracking-widest select-all mb-3">
                         {appointment.folioCode || "S/N"}
                       </span>
                       <button
-                        onClick={() => {
-                          if (appointment.folioCode) {
-                            navigator.clipboard.writeText(appointment.folioCode);
-                            toast.success("¡Código de folio copiado!");
-                          }
-                        }}
-                        className="px-4 py-1.5 bg-white/5 hover:bg-[#006828]/20 border border-white/10 hover:border-[#006828] text-xs font-semibold text-slate-300 hover:text-[#4ade80] rounded-lg flex items-center gap-1 transition-all"
+                        type="button"
+                        onClick={() => handleCopyFolio(appointment.id, appointment.folioCode)}
+                        className="min-h-[44px] px-4 py-2 bg-white/5 hover:bg-[#006828]/20 border border-white/10 hover:border-[#006828] text-xs font-semibold text-slate-200 hover:text-[#4ade80] rounded-lg inline-flex items-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                       >
-                        📋 Copiar Folio
+                        {copiedFolioId === appointment.id ? "✅ ¡Copiado!" : "📋 Copiar Folio"}
                       </button>
                     </div>
 
                   </div>
                 </div>
               ))}
+
+              {/* Persistent Vincular Folio Card */}
+              <div className="bg-[#161616]/70 border border-white/10 rounded-2xl p-6 mt-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-base font-bold text-white">¿Tienes otro código de folio físico?</h3>
+                    <p className="text-sm text-slate-400 mt-0.5">
+                      Vincúlalo a tu cuenta para ver tu pase digital aquí.
+                    </p>
+                  </div>
+                  <form onSubmit={handleLinkFolio} className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto sm:min-w-[320px]">
+                    <label htmlFor="link-folio-persistent" className="sr-only">
+                      Código de folio físico
+                    </label>
+                    <input
+                      id="link-folio-persistent"
+                      type="text"
+                      placeholder="Ej. DEF-1234"
+                      value={folioCodeToLink}
+                      onChange={(e) => setFolioCodeToLink(e.target.value.toUpperCase())}
+                      className="flex-1 bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors font-mono uppercase"
+                      required
+                    />
+                    <button
+                      type="submit"
+                      disabled={linking}
+                      className="min-h-[44px] px-5 py-2.5 bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white rounded-xl font-bold transition-all text-sm shrink-0 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                    >
+                      {linking ? "Vinculando..." : "Vincular Folio"}
+                    </button>
+                  </form>
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -358,38 +446,72 @@ export default function PacientePage() {
 
       {/* Profile Modal */}
       {isProfileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm font-sans">
-          <div className="bg-[#161616] border border-white/10 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl relative">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm font-sans"
+          onClick={() => setIsProfileOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-modal-title"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#161616] border border-white/10 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl shadow-2xl relative"
+          >
             <div className="absolute top-0 left-0 w-full h-1.5 bg-[#006828]" />
             <div className="p-6 md:p-8">
-              <h3 className="text-xl font-bold text-white mb-6">Mi Perfil</h3>
+              <div className="flex items-center justify-between mb-6">
+                <h3 id="profile-modal-title" className="text-xl font-bold text-white">
+                  Mi Perfil
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsProfileOpen(false)}
+                  aria-label="Cerrar"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                >
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
               <form onSubmit={handleSaveProfile} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-slate-400 ml-1">Nombre</label>
+                  <label htmlFor="profile-name" className="text-xs text-slate-400 ml-1">
+                    Nombre
+                  </label>
                   <input
+                    id="profile-name"
                     type="text"
+                    autoComplete="given-name"
                     value={profileName}
                     onChange={(e) => setProfileName(e.target.value)}
-                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#006828] transition-colors"
+                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors"
                     required
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-slate-400 ml-1">Apellidos (Opcional)</label>
+                  <label htmlFor="profile-lastname" className="text-xs text-slate-400 ml-1">
+                    Apellidos (Opcional)
+                  </label>
                   <input
+                    id="profile-lastname"
                     type="text"
+                    autoComplete="family-name"
                     value={profileLastname}
                     onChange={(e) => setProfileLastname(e.target.value)}
-                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#006828] transition-colors"
+                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors"
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-slate-400 ml-1">Correo Electrónico (No modificable)</label>
+                  <label htmlFor="profile-email" className="text-xs text-slate-400 ml-1">
+                    Correo Electrónico (No modificable)
+                  </label>
                   <input
+                    id="profile-email"
                     type="email"
                     value={user?.email || ""}
                     disabled
-                    className="w-full bg-[#0a0a0a] border border-white/5 rounded-xl px-4 py-3 text-slate-500 cursor-not-allowed"
+                    className="w-full bg-[#0a0a0a] border border-white/5 rounded-xl px-4 py-3 text-base sm:text-sm text-slate-400 cursor-not-allowed"
                   />
                 </div>
                 
@@ -397,14 +519,14 @@ export default function PacientePage() {
                   <button
                     type="button"
                     onClick={() => setIsProfileOpen(false)}
-                    className="flex-1 py-3 border border-white/10 hover:bg-white/5 text-white rounded-xl font-bold transition-all"
+                    className="flex-1 min-h-[44px] py-3 border border-white/10 hover:bg-white/5 text-white rounded-xl font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={savingProfile}
-                    className="flex-1 py-3 bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white rounded-xl font-bold transition-all shadow-md"
+                    className="flex-1 min-h-[44px] py-3 bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 text-white rounded-xl font-bold transition-all shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                   >
                     {savingProfile ? "Guardando..." : "Guardar"}
                   </button>

@@ -263,7 +263,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
         <div className="container mx-auto px-6 lg:px-16 py-12">
           <Link 
             href="/jornadas" 
-            className="inline-flex items-center gap-2 text-slate-400 hover:text-white text-sm font-medium mb-8 transition-colors"
+            className="inline-flex items-center gap-2 min-h-[44px] text-slate-400 hover:text-white text-sm font-medium mb-6 transition-colors"
           >
             ← Volver a todas las campañas
           </Link>
@@ -280,16 +280,25 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
               <h1 className="text-4xl md:text-5xl font-extrabold mb-4 leading-tight">
                 {jornada.title} en {jornada.municipality || jornada.state}
               </h1>
-              <p className="text-2xl text-slate-300 font-medium mb-8">
+              <p className="text-2xl text-slate-300 font-medium mb-6 lg:mb-8">
                 {jornada.place ? `${jornada.place} · ` : ""}{jornada.state}
               </p>
+
+              {/* Quick jump to booking form on mobile */}
+              <button
+                type="button"
+                onClick={() => formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="lg:hidden w-full min-h-[48px] bg-[#006828] hover:bg-[#00501f] text-white font-bold text-base rounded-xl px-5 py-3.5 mb-8 flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,104,40,0.35)] border border-[#4ade80]/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+              >
+                📅 Apartar mi horario ahora ↓
+              </button>
  
               {/* Detalles */}
               <div className="flex flex-col gap-4 mb-8">
                 <div className="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
                   <span className="text-2xl">📅</span>
                   <div>
-                    <p className="text-xs text-slate-500 uppercase tracking-widest">Fecha</p>
+                    <p className="text-xs text-slate-400 uppercase tracking-widest">Fecha</p>
                     <p className="text-white font-semibold">
                       {jornada.date}
                       {jornada.endDate && jornada.endDate !== jornada.date ? ` al ${jornada.endDate}` : ""}
@@ -301,7 +310,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                   <div className="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
                     <span className="text-2xl">🕐</span>
                     <div>
-                      <p className="text-xs text-slate-500 uppercase tracking-widest">Horario</p>
+                      <p className="text-xs text-slate-400 uppercase tracking-widest">Horario</p>
                       <p className="text-white font-semibold">{jornada.time}</p>
                     </div>
                   </div>
@@ -311,7 +320,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                   <div className="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
                     <span className="text-2xl">🏢</span>
                     <div>
-                      <p className="text-xs text-slate-500 uppercase tracking-widest">Establecimiento</p>
+                      <p className="text-xs text-slate-400 uppercase tracking-widest">Establecimiento</p>
                       <p className="text-white font-semibold">{jornada.place}</p>
                     </div>
                   </div>
@@ -321,14 +330,14 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                   <div className="flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
                     <span className="text-2xl shrink-0 mt-0.5">📍</span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs text-slate-500 uppercase tracking-widest">Ubicación</p>
+                      <p className="text-xs text-slate-400 uppercase tracking-widest">Ubicación</p>
                       <p className="text-white font-semibold text-sm leading-snug break-words">{jornada.address}</p>
                       {jornada.maps && (
                         <a 
                           href={jornada.maps} 
                           target="_blank" 
                           rel="noreferrer" 
-                          className="inline-flex items-center gap-1.5 text-xs text-[#4ade80] hover:underline font-bold mt-2"
+                          className="inline-flex items-center gap-1.5 min-h-[44px] py-2 text-sm text-[#4ade80] hover:underline font-bold mt-1"
                         >
                           🧭 Cómo llegar (Google Maps) →
                         </a>
@@ -340,7 +349,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                 <div className="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
                   <span className="text-2xl">👤</span>
                   <div>
-                    <p className="text-xs text-slate-500 uppercase tracking-widest">Responsable</p>
+                    <p className="text-xs text-slate-400 uppercase tracking-widest">Responsable</p>
                     <p className="text-white font-semibold">
                       {jornada.author === "Guillermo Alfredo Osornio García" ? "Lic. Opt. Guillermo Osornio" : jornada.author}
                     </p>
@@ -381,9 +390,9 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                         
                         {/* Encabezado del ticket */}
                         <div className="bg-[#006828]/10 px-6 py-4 border-b border-dashed border-white/10 text-left">
-                          <p className="text-[10px] font-bold text-[#4ade80] uppercase tracking-widest mb-1">Pase Digital</p>
+                          <p className="text-xs font-bold text-[#4ade80] uppercase tracking-widest mb-1">Pase Digital</p>
                           <h4 className="text-sm font-bold text-white truncate">{jornada.title}</h4>
-                          <p className="text-xs text-slate-500">{jornada.state}</p>
+                          <p className="text-xs text-slate-400">{jornada.state}</p>
                         </div>
 
                         {/* Código de Folio */}
@@ -394,17 +403,23 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                               {generatedFolio}
                             </span>
                             <button
-                              onClick={() => {
-                                navigator.clipboard.writeText(generatedFolio);
-                                toast.success("¡Código copiado al portapapeles!");
+                              type="button"
+                              aria-label="Copiar código de folio"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(generatedFolio);
+                                  toast.success("¡Código copiado al portapapeles!");
+                                } catch {
+                                  toast.error("No se pudo copiar el código.");
+                                }
                               }}
-                              className="p-1.5 rounded-lg bg-white/5 hover:bg-[#006828] text-slate-400 hover:text-white transition-colors"
+                              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-white/5 hover:bg-[#006828] text-slate-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                               title="Copiar código"
                             >
                               📋
                             </button>
                           </div>
-                          <p className="text-[10px] text-slate-500 mt-1">Presenta este código al llegar a tu consulta</p>
+                          <p className="text-xs text-slate-300 mt-1">Presenta este código al llegar a tu consulta</p>
                         </div>
 
                         {confirmedSlot && (
@@ -412,34 +427,35 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                             <div className="flex items-center gap-3 rounded-xl bg-[#006828]/10 border border-[#006828]/25 px-4 py-3 text-left">
                               <span className="text-xl" aria-hidden>🕐</span>
                               <div>
-                                <p className="text-[10px] font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
+                                <p className="text-xs font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
                                 <p className="text-sm font-semibold text-white first-letter:uppercase">{confirmedSlot}</p>
-                                <p className="text-[10px] text-slate-500">Llega 10 minutos antes</p>
+                                <p className="text-xs text-slate-300">Llega 10 minutos antes</p>
                               </div>
                             </div>
                           </div>
                         )}
                       </div>
 
-                      <div className="text-xs text-slate-400 leading-relaxed max-w-xs mx-auto flex flex-col gap-1.5">
+                      <div className="text-xs text-slate-300 leading-relaxed max-w-xs mx-auto flex flex-col gap-1.5">
                         {emailSentTo && (
                           <p className="text-[#4ade80]">
                             📧 Te enviamos tu pase digital a <strong>{emailSentTo}</strong> (revisa también spam).
                           </p>
                         )}
-                        <p className="text-slate-500">
+                        <p className="text-slate-300">
                           📸 Toma una captura de este pase o guarda tu código de folio: lo vas a necesitar al llegar a tu consulta.
                         </p>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => {
                           setSuccess(false);
                           setGeneratedFolio("");
                           setConfirmedSlot("");
                           setEmailSentTo("");
                         }}
-                        className="mt-2 px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full text-sm font-bold transition-colors shadow-[0_0_15px_rgba(0,104,40,0.3)]"
+                        className="mt-2 min-h-[44px] px-8 py-3 bg-[#006828] hover:bg-[#00501f] text-white rounded-full text-sm font-bold transition-colors shadow-[0_0_15px_rgba(0,104,40,0.3)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                       >
                         Registrar otra persona
                       </button>
@@ -453,37 +469,46 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
 
                       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                         <div className="flex flex-col gap-2">
-                          <label className="text-sm font-medium text-slate-300">Nombre Completo <span className="text-[#9B0000]">*</span></label>
+                          <label htmlFor="jornada-name" className="text-sm font-medium text-slate-300">Nombre Completo <span className="text-red-400">*</span></label>
                           <input
+                            id="jornada-name"
                             type="text"
+                            autoComplete="name"
                             placeholder="Escribe tu nombre"
                             value={form.name}
                             onChange={e => setForm({ ...form, name: e.target.value })}
-                            className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] focus:ring-1 focus:ring-[#006828] transition-all"
+                            className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-all"
                             required
                           />
                         </div>
 
                         <div className="flex flex-col gap-2">
-                          <label className="text-sm font-medium text-slate-300">Teléfono / WhatsApp <span className="text-[#9B0000]">*</span></label>
+                          <label htmlFor="jornada-phone" className="text-sm font-medium text-slate-300">Teléfono / WhatsApp <span className="text-red-400">*</span></label>
                           <input
+                            id="jornada-phone"
                             type="tel"
+                            inputMode="numeric"
+                            autoComplete="tel"
+                            maxLength={10}
                             placeholder="Ej. 5512345678"
                             value={form.phone}
                             onChange={e => setForm({ ...form, phone: e.target.value })}
-                            className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] focus:ring-1 focus:ring-[#006828] transition-all"
+                            className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-all"
                             required
                           />
+                          <p className="text-xs text-slate-400">10 dígitos (sin espacios ni guiones)</p>
                         </div>
 
                         <div className="flex flex-col gap-2">
-                          <label className="text-sm font-medium text-slate-300">Correo electrónico</label>
+                          <label htmlFor="jornada-email" className="text-sm font-medium text-slate-300">Correo electrónico</label>
                           <input
+                            id="jornada-email"
                             type="email"
+                            autoComplete="email"
                             placeholder="tu@correo.com"
                             value={form.email}
                             onChange={e => setForm({ ...form, email: e.target.value })}
-                            className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-[#006828] focus:ring-1 focus:ring-[#006828] transition-all"
+                            className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-all"
                           />
                         </div>
 
@@ -518,7 +543,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
                         <button
                           type="submit"
                           disabled={submitting}
-                          className="mt-2 w-full bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition-colors shadow-[0_0_20px_rgba(0,104,40,0.3)] flex items-center justify-center gap-2 cursor-pointer"
+                          className="mt-2 w-full bg-[#006828] hover:bg-[#00501f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition-colors shadow-[0_0_20px_rgba(0,104,40,0.3)] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                         >
                           {submitting ? (
                             <>
@@ -541,7 +566,7 @@ export default function JornadaDetailPage({ params }: { params: Promise<{ id: st
             <div className="mt-12 rounded-3xl overflow-hidden border border-white/10 shadow-2xl relative group max-w-4xl mx-auto">
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={jornada.picture} alt={jornada.title} className="w-full object-cover max-h-[420px] group-hover:scale-[1.02] transition-transform duration-500" />
+              <img src={jornada.picture} alt={jornada.title} loading="lazy" decoding="async" className="w-full object-cover max-h-[420px] group-hover:scale-[1.02] transition-transform duration-300" />
             </div>
           )}
         </div>
