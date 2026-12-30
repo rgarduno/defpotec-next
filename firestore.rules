@@ -1,0 +1,192 @@
+// Firestore Security Rules for DEFPOTEC MX
+//
+// How to deploy:
+//   firebase deploy --only firestore:rules
+//
+// Make sure `firebase.json` references `"firestore": { "rules": "firestore.rules" }`
+// before deploying.
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.admin == true ||
+        request.auth.token.email in ['lx.garduno@gmail.com', 'alosgar@gmail.com'] ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userRole == 'admin' &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true
+        )
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Public Read-Only Catalogs (Admin Write-Only)
+    // -------------------------------------------------------------------------
+
+    match /dayTrip/{campaignId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /states/{stateId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Slot Reservations (Public Read + Validated Create During Booking)
+    // -------------------------------------------------------------------------
+
+    match /slotReservations/{slotId} {
+      allow read: if true;
+      allow create: if
+        request.resource.data.keys().hasOnly(['dayTripId', 'dayKey', 'hour', 'createdAt']) &&
+        request.resource.data.dayTripId is string &&
+        request.resource.data.dayTripId.size() > 0 &&
+        request.resource.data.dayTripId.size() <= 128 &&
+        request.resource.data.dayKey is string &&
+        request.resource.data.dayKey.size() <= 32 &&
+        request.resource.data.hour is string &&
+        request.resource.data.hour.size() > 0 &&
+        request.resource.data.hour.size() <= 16 &&
+        slotId == request.resource.data.dayTripId + '_' + request.resource.data.dayKey + '_' + request.resource.data.hour;
+      allow update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Public Booking / Contact / Newsletter Create-Only Collections
+    // -------------------------------------------------------------------------
+
+    match /folios/{folioCode} {
+      allow create: if
+        request.resource.data.keys().size() <= 25 &&
+        request.resource.data.code is string &&
+        request.resource.data.code == folioCode &&
+        request.resource.data.code.size() > 0 &&
+        request.resource.data.code.size() <= 64 &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 200 &&
+        request.resource.data.dayTrip is string &&
+        request.resource.data.dayTrip.size() > 0 &&
+        request.resource.data.dayTrip.size() <= 128 &&
+        request.resource.data.active == true &&
+        request.resource.data.numberOfPatients is int &&
+        request.resource.data.numberOfPatients >= 1 &&
+        request.resource.data.numberOfPatients <= 20;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /appointments/{appointmentId} {
+      allow create: if
+        request.resource.data.keys().size() <= 25 &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 200 &&
+        request.resource.data.jornadaId is string &&
+        request.resource.data.jornadaId.size() > 0 &&
+        request.resource.data.jornadaId.size() <= 128 &&
+        request.resource.data.folioCode is string &&
+        request.resource.data.folioCode.size() > 0 &&
+        request.resource.data.folioCode.size() <= 64 &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.numberOfPatients is int &&
+        request.resource.data.numberOfPatients >= 1 &&
+        request.resource.data.numberOfPatients <= 20;
+      allow read: if isAdmin() || (
+        isSignedIn() &&
+        request.auth.token.email != null &&
+        resource.data.email == request.auth.token.email
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    match /mails/{mailId} {
+      allow create: if
+        request.resource.data.keys().hasOnly(['to', 'message', 'template']) &&
+        request.resource.data.to is string &&
+        request.resource.data.to.size() > 3 &&
+        request.resource.data.to.size() <= 320 &&
+        request.resource.data.message is map &&
+        request.resource.data.template is map;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /newsLetters/{docId} {
+      allow create: if
+        request.resource.data.keys().hasOnly(['newsLetterEmail', 'uuid', 'createdAt']) &&
+        request.resource.data.newsLetterEmail is string &&
+        request.resource.data.newsLetterEmail.size() > 3 &&
+        request.resource.data.newsLetterEmail.size() <= 320 &&
+        request.resource.data.uuid == docId;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Users (Own Document Only Without Privilege Escalation, or Admin)
+    // -------------------------------------------------------------------------
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAdmin() || (
+        isOwner(uid) &&
+        (!('userRole' in request.resource.data) || request.resource.data.userRole == 'normal') &&
+        !('active' in request.resource.data)
+      );
+      allow update: if isAdmin() || (
+        isOwner(uid) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userRole', 'active'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Admin-Only Collections
+    // -------------------------------------------------------------------------
+
+    match /contacts/{contactId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /unsubscribedEmails/{emailId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /campaignNotificationLogs/{campaignId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /emailQuota/{quotaId} {
+      allow read, write: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Default Deny All Other Paths
+    // -------------------------------------------------------------------------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

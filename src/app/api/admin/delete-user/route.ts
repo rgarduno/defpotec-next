@@ -1,51 +1,79 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  getAdminAuth,
+  getAdminDb,
+  isMasterAdminEmail,
+  verifyAdminRequest,
+} from "@/lib/firebaseAdmin";
+import { normalizeEmail } from "@/utils/emailValidation";
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId, email } = await req.json();
+    const authResult = await verifyAdminRequest(req);
+    if (!authResult.ok) return authResult.response;
 
-    if (!userId && !email) {
+    const { decoded } = authResult;
+    const { userId, email } = (await req.json()) as {
+      userId?: string;
+      email?: string;
+    };
+
+    const rawUserId = typeof userId === "string" ? userId.trim() : "";
+    let targetEmail = normalizeEmail(email);
+
+    if (!rawUserId && !targetEmail) {
       return NextResponse.json({ error: "Se requiere userId o email." }, { status: 400 });
     }
 
-    // Dynamic import of firebase-admin submodules to avoid Next.js ESM/CommonJS bundler issues
-    const { getApps, initializeApp, cert } = await import("firebase-admin/app");
-    const { getAuth } = await import("firebase-admin/auth");
-    const { getFirestore } = await import("firebase-admin/firestore");
+    const adminAuth = getAdminAuth();
+    const adminDb = getAdminDb();
 
-    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "defpotec-3bd15";
-    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+    let targetUid = rawUserId;
 
-    let adminApp;
-    if (getApps().length > 0) {
-      adminApp = getApps()[0];
-    } else if (clientEmail && privateKey) {
-      adminApp = initializeApp({
-        credential: cert({
-          projectId,
-          clientEmail,
-          privateKey,
-        }),
-      });
-    } else {
-      adminApp = initializeApp({
-        projectId,
-      });
+    if (!targetUid && targetEmail) {
+      try {
+        const userRecord = await adminAuth.getUserByEmail(targetEmail);
+        targetUid = userRecord.uid;
+      } catch {
+        console.warn("User not found in Auth by email:", targetEmail);
+      }
     }
 
-    const adminAuth = getAuth(adminApp);
-    const adminDb = getFirestore(adminApp);
-
-    let targetUid = userId;
-
-    if (!targetUid && email) {
+    if (targetUid && !targetEmail) {
       try {
-        const userRecord = await adminAuth.getUserByEmail(email.toLowerCase());
-        targetUid = userRecord.uid;
-      } catch (e) {
-        console.warn("User not found in Auth by email:", email);
+        const userRecord = await adminAuth.getUser(targetUid);
+        targetEmail = normalizeEmail(userRecord.email);
+      } catch {
+        // Fallback to Firestore user doc if not in Firebase Auth
+        try {
+          const userSnap = await adminDb.collection("users").doc(targetUid).get();
+          if (userSnap.exists) {
+            targetEmail = normalizeEmail(userSnap.data()?.email as string | undefined);
+          }
+        } catch {
+          // Ignore lookup failure
+        }
       }
+    }
+
+    // Prevent self-deletion
+    const callerEmail = normalizeEmail(decoded.email);
+    if (
+      (targetUid && decoded.uid === targetUid) ||
+      (targetEmail && callerEmail && targetEmail === callerEmail)
+    ) {
+      return NextResponse.json(
+        { error: "No puedes eliminar tu propia cuenta de administrador." },
+        { status: 403 }
+      );
+    }
+
+    // Prevent deleting master admin accounts
+    if (isMasterAdminEmail(targetEmail)) {
+      return NextResponse.json(
+        { error: "No está permitido eliminar una cuenta de administrador maestro." },
+        { status: 403 }
+      );
     }
 
     let deletedFromAuth = false;
@@ -53,8 +81,9 @@ export async function POST(req: NextRequest) {
       try {
         await adminAuth.deleteUser(targetUid);
         deletedFromAuth = true;
-      } catch (err: any) {
-        console.warn("Could not delete user from Auth console:", err.message);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.warn("Could not delete user from Auth console:", message);
       }
     }
 
@@ -73,8 +102,9 @@ export async function POST(req: NextRequest) {
         ? "Usuario eliminado al 100% de Firebase Auth y Base de Datos."
         : "Usuario eliminado de la Base de Datos.",
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in delete-user API route:", error);
-    return NextResponse.json({ error: error.message || "Error al eliminar el usuario." }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Error al eliminar el usuario.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

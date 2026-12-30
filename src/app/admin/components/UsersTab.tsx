@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAdmin, DBUser } from "../context/AdminContext";
 import { useSortableData, SortIcon } from "../../../hooks/useSortableData";
 import { collection, getDocs, doc, deleteDoc } from "firebase/firestore";
-import { db } from "@/firebase/config";
+import { auth, db } from "@/firebase/config";
 import toast from "react-hot-toast";
 import ConfirmModal from "./ConfirmModal";
 import UserModal from "./UserModal";
@@ -47,14 +47,33 @@ export default function UsersTab() {
     }
 
     try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        toast.error("Tu sesión expiró. Vuelve a iniciar sesión.");
+        return;
+      }
+
       // 1. Call server API route to delete from Firebase Auth & Firestore Admin
       const res = await fetch("/api/admin/delete-user", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ userId: targetUser.id, email: targetUser.email }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 401 || res.status === 403) {
+        toast.error(data.error || "No tienes permisos para eliminar usuarios.");
+        return;
+      }
+
+      if (!res.ok) {
+        toast.error(data.error || "Error al eliminar el usuario.");
+        return;
+      }
 
       // 2. Fallback client Firestore deletion
       try {

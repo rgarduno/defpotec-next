@@ -1,12 +1,17 @@
 import { Folio } from "@/app/admin/context/AdminContext";
 
 /**
- * Escapes CSV field value to handle commas, quotes, and newlines properly.
+ * Escapes CSV field value to handle commas, quotes, newlines, and CSV/Formula Injection.
+ * Values starting with =, +, -, @, \t, or \r (raw or trimmed) are prefixed with a single quote.
  */
-function escapeCsvValue(val: any): string {
+function escapeCsvValue(val: unknown): string {
   if (val === null || val === undefined) return '""';
-  const str = String(val).replace(/"/g, '""');
-  return `"${str}"`;
+  let str = String(val);
+  const trimmed = str.trimStart();
+  if (/^[=+\-@\t\r]/.test(str) || /^[=+\-@]/.test(trimmed)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
 }
 
 /**
@@ -42,7 +47,7 @@ export function exportFoliosToCsv(folios: Folio[], filename: string = "Lista_de_
     escapeCsvValue(f.active ? "Activo" : "Completado")
   ]);
 
-  const csvHeaderStr = headers.map((h) => `"${h}"`).join(",");
+  const csvHeaderStr = headers.map((h) => escapeCsvValue(h)).join(",");
   const csvRowsStr = rows.map((r) => r.join(",")).join("\n");
   
   // Add UTF-8 BOM (\uFEFF) for Excel Spanish encoding compatibility
@@ -69,7 +74,7 @@ export function exportToCsvData(data: Record<string, any>[], filename: string = 
   const headers = Object.keys(data[0]);
   const rows = data.map((item) => headers.map((h) => escapeCsvValue(item[h])));
 
-  const csvHeaderStr = headers.map((h) => `"${h}"`).join(",");
+  const csvHeaderStr = headers.map((h) => escapeCsvValue(h)).join(",");
   const csvRowsStr = rows.map((r) => r.join(",")).join("\n");
 
   const csvContent = "\uFEFF" + csvHeaderStr + "\n" + csvRowsStr;

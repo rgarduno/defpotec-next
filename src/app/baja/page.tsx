@@ -3,20 +3,32 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Heart } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Heart } from "lucide-react";
 import Header from "@/components/Header";
 import { isStrictDeliverableEmail, normalizeEmail } from "@/utils/emailValidation";
+
+const INVALID_LINK_MSG =
+  "Este enlace de baja no es válido o ha expirado. Por favor abre el enlace directamente desde el correo que recibiste de DEFPOTEC MX.";
 
 function UnsubscribeContent() {
   const searchParams = useSearchParams();
   const initialEmail = normalizeEmail(searchParams.get("email"));
+  const token = (searchParams.get("token") || "").trim();
 
   const [email, setEmail] = useState(initialEmail);
-  const [status, setStatus] = useState<"idle" | "loading" | "unsubscribed" | "resubscribed" | "error">("idle");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "unsubscribed" | "resubscribed" | "invalid_link" | "error"
+  >(token ? "idle" : "invalid_link");
+  const [errorMsg, setErrorMsg] = useState(token ? "" : INVALID_LINK_MSG);
 
   const handleUnsubscribe = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (!token) {
+      setErrorMsg(INVALID_LINK_MSG);
+      setStatus("invalid_link");
+      return;
+    }
+
     const cleaned = normalizeEmail(email);
     if (!isStrictDeliverableEmail(cleaned)) {
       setErrorMsg("Por favor ingresa un correo electrónico válido.");
@@ -30,9 +42,14 @@ function UnsubscribeContent() {
       const res = await fetch("/api/unsubscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleaned }),
+        body: JSON.stringify({ email: cleaned, token }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 403) {
+        setErrorMsg(data.error || INVALID_LINK_MSG);
+        setStatus("invalid_link");
+        return;
+      }
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "No se pudo procesar tu solicitud.");
       }
@@ -45,17 +62,36 @@ function UnsubscribeContent() {
   };
 
   const handleResubscribe = async () => {
+    if (!token) {
+      setErrorMsg(INVALID_LINK_MSG);
+      setStatus("invalid_link");
+      return;
+    }
+
     const cleaned = normalizeEmail(email);
     if (!isStrictDeliverableEmail(cleaned)) return;
     setStatus("loading");
+    setErrorMsg("");
     try {
-      const res = await fetch(`/api/unsubscribe?email=${encodeURIComponent(cleaned)}`, {
+      const res = await fetch("/api/unsubscribe", {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleaned, token }),
       });
-      if (!res.ok) throw new Error("No se pudo reactivar.");
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 403) {
+        setErrorMsg(data.error || INVALID_LINK_MSG);
+        setStatus("invalid_link");
+        return;
+      }
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || "No se pudo reactivar.");
+      }
       setStatus("resubscribed");
-    } catch {
-      setErrorMsg("No pudimos reactivar los avisos. Intenta nuevamente.");
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "No pudimos reactivar los avisos. Intenta nuevamente."
+      );
       setStatus("error");
     }
   };
@@ -64,7 +100,23 @@ function UnsubscribeContent() {
     <div className="w-full max-w-md bg-[#161616] border border-white/10 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
       <div className="absolute top-0 left-0 w-full h-1 bg-[#006828]" />
 
-      {status === "unsubscribed" ? (
+      {status === "invalid_link" ? (
+        <div role="alert" className="flex flex-col items-center text-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-[#9B0000]/20 border border-[#9B0000]/50 flex items-center justify-center text-red-400">
+            <AlertTriangle className="w-7 h-7" aria-hidden="true" />
+          </div>
+          <h1 className="text-2xl font-bold text-white">Enlace inválido o expirado</h1>
+          <p className="text-sm text-slate-400 leading-relaxed">
+            {errorMsg || INVALID_LINK_MSG}
+          </p>
+          <Link
+            href="/"
+            className="mt-2 min-h-[44px] inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#006828] hover:bg-[#00501f] text-sm font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+          >
+            Ir al inicio
+          </Link>
+        </div>
+      ) : status === "unsubscribed" ? (
         <div className="flex flex-col items-center text-center gap-4">
           <div className="w-14 h-14 rounded-full bg-[#006828]/20 border border-[#006828] flex items-center justify-center text-[#4ade80]">
             <CheckCircle2 className="w-7 h-7" aria-hidden="true" />

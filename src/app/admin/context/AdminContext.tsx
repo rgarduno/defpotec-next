@@ -182,6 +182,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       const isMasterAdmin = ADMIN_EMAILS.includes((user.email || "").toLowerCase());
 
       try {
+        const idTokenResult = await user.getIdTokenResult();
+        const hasAdminClaim = idTokenResult.claims.admin === true;
+
         let userDocSnap = await getDoc(doc(db, "users", user.uid));
         let userData: any = userDocSnap.exists() ? { id: userDocSnap.id, ...userDocSnap.data() } : null;
 
@@ -194,8 +197,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         }
 
         const role = userData?.userRole?.toLowerCase();
-        const isAuthorizedRole = isMasterAdmin || role === "admin" || role === "operator";
-        const isActive = userData ? userData.active !== false : isMasterAdmin;
+        const isAuthorizedRole = hasAdminClaim || isMasterAdmin || role === "admin" || role === "operator";
+        const isActive = userData ? userData.active !== false : (hasAdminClaim || isMasterAdmin);
 
         if (!isAuthorizedRole || !isActive) {
           setAccessDenied(true);

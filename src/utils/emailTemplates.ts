@@ -420,6 +420,7 @@ export type CampaignReturnEmailPayload = {
   state?: string;
   mapsUrl?: string;
   baseUrl?: string;
+  unsubscribeToken?: string;
 };
 
 export function buildCampaignReturnEmail(
@@ -434,8 +435,11 @@ export function buildCampaignReturnEmail(
 } {
   const baseUrl = (payload.baseUrl || "https://defpotecmx.com").replace(/\/+$/, "");
   const bookingUrl = `${baseUrl}/jornada/${encodeURIComponent(payload.campaignId)}`;
-  const unsubscribeUrl = `${baseUrl}/baja?email=${encodeURIComponent(payload.recipientEmail)}`;
-  const unsubscribeApiUrl = `${baseUrl}/api/unsubscribe?email=${encodeURIComponent(payload.recipientEmail)}`;
+  const tokenParam = payload.unsubscribeToken
+    ? `&token=${encodeURIComponent(payload.unsubscribeToken)}`
+    : "";
+  const unsubscribeUrl = `${baseUrl}/baja?email=${encodeURIComponent(payload.recipientEmail)}${tokenParam}`;
+  const unsubscribeApiUrl = `${baseUrl}/api/unsubscribe?email=${encodeURIComponent(payload.recipientEmail)}${tokenParam}`;
 
   const rawLocation = payload.municipality || payload.place || payload.state || "tu ciudad";
   const dateDisplay =

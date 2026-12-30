@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
-import { db } from "@/firebase/config";
+import { auth, db } from "@/firebase/config";
 import toast from "react-hot-toast";
 import { useAdmin, DayTrip } from "../context/AdminContext";
 import {
@@ -328,16 +328,29 @@ export default function NotifyPatientsModal({
 
     setSendingTest(true);
     try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        toast.error("Tu sesión expiró. Vuelve a iniciar sesión.");
+        return;
+      }
+
       const res = await fetch("/api/notify-patients", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           mode: "test",
           testEmail: cleaned,
           campaign,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 403) {
+        toast.error(data.error || "No tienes permisos para enviar correos de prueba.");
+        return;
+      }
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "No se pudo enviar el correo de prueba.");
       }
@@ -354,9 +367,18 @@ export default function NotifyPatientsModal({
 
     setSendingBatch(true);
     try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        toast.error("Tu sesión expiró. Vuelve a iniciar sesión.");
+        return;
+      }
+
       const res = await fetch("/api/notify-patients", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           mode: "send",
           campaign,
@@ -364,7 +386,11 @@ export default function NotifyPatientsModal({
           scopeLabel,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 403) {
+        toast.error(data.error || "No tienes permisos para enviar avisos a pacientes.");
+        return;
+      }
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "No se pudieron enviar los avisos.");
       }

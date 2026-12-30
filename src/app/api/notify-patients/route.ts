@@ -1,16 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
 import { Resend } from "resend";
-import {
-  arrayUnion,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  increment,
-  serverTimestamp,
-  setDoc,
-} from "firebase/firestore";
-import { db } from "@/firebase/config";
+import { getAdminDb, verifyAdminRequest } from "@/lib/firebaseAdmin";
+import { signUnsubscribeToken } from "@/lib/unsubscribeToken";
 import { buildCampaignReturnEmail } from "@/utils/emailTemplates";
 import {
   DAILY_NOTIFY_LIMIT,
@@ -21,6 +13,8 @@ import {
   NOTIFICATION_LOGS_COLLECTION,
   UNSUBSCRIBED_COLLECTION,
 } from "@/utils/emailValidation";
+
+const DAILY_TEST_LIMIT = 15;
 
 type RecipientInput = {
   email: string;
@@ -51,6 +45,9 @@ type NotifyPatientsBody = {
 
 export async function POST(req: NextRequest) {
   try {
+    const authResult = await verifyAdminRequest(req);
+    if (!authResult.ok) return authResult.response;
+
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
@@ -69,30 +66,79 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const adminDb = getAdminDb();
+
+    // Load authoritative campaign details from Firestore (dayTrip/{uuid}) when available
+    // so arbitrary phishing text cannot be injected via the request body.
+    const campaignDoc = await adminDb.collection("dayTrip").doc(campaign.uuid).get();
+    const serverData = campaignDoc.exists ? campaignDoc.data() : null;
+
+    const resolvedCampaign: CampaignInput = serverData
+      ? {
+          uuid: campaign.uuid,
+          title: String(serverData.title || campaign.title),
+          date: String(serverData.date || ""),
+          endDate: String(serverData.endDate || ""),
+          time: String(serverData.time || ""),
+          place: String(serverData.place || ""),
+          address: String(serverData.address || ""),
+          municipality: String(serverData.municipality || ""),
+          state: String(serverData.state || ""),
+          maps: String(serverData.maps || ""),
+        }
+      : {
+          uuid: campaign.uuid,
+          title: campaign.title,
+          date: campaign.date || "",
+          endDate: campaign.endDate || "",
+          time: campaign.time || "",
+          place: campaign.place || "",
+          address: campaign.address || "",
+          municipality: campaign.municipality || "",
+          state: campaign.state || "",
+          maps: campaign.maps || "",
+        };
+
     const from =
       (process.env.RESEND_FROM_EMAIL || "").trim() || "Defpotec MX <onboarding@resend.dev>";
     const resend = new Resend(apiKey);
+    const quotaKey = getTodayQuotaKey();
 
-    // 1. TEST MODE: send 1 preview email to the admin without touching logs
+    // 1. TEST MODE: send 1 preview email to the admin with a daily test cap
     if (mode === "test") {
       const target = normalizeEmail(body.testEmail);
       if (!isStrictDeliverableEmail(target)) {
         return NextResponse.json({ ok: false, error: "Correo de prueba inválido." }, { status: 400 });
       }
 
+      const quotaRef = adminDb.collection(EMAIL_QUOTA_COLLECTION).doc(quotaKey);
+      const quotaSnap = await quotaRef.get();
+      const testSentToday = quotaSnap.exists ? Number(quotaSnap.data()?.testSent || 0) : 0;
+
+      if (testSentToday >= DAILY_TEST_LIMIT) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Límite diario de correos de prueba alcanzado (${testSentToday}/${DAILY_TEST_LIMIT}). Intenta nuevamente mañana.`,
+          },
+          { status: 429 }
+        );
+      }
+
       const rendered = buildCampaignReturnEmail({
         recipientEmail: target,
         recipientName: body.testName || "Rafael (Prueba)",
-        campaignId: campaign.uuid,
-        campaignTitle: campaign.title,
-        campaignDate: campaign.date || "",
-        campaignEndDate: campaign.endDate || "",
-        time: campaign.time || "",
-        place: campaign.place || "",
-        address: campaign.address || "",
-        municipality: campaign.municipality || "",
-        state: campaign.state || "",
-        mapsUrl: campaign.maps || "",
+        campaignId: resolvedCampaign.uuid,
+        campaignTitle: resolvedCampaign.title,
+        campaignDate: resolvedCampaign.date || "",
+        campaignEndDate: resolvedCampaign.endDate || "",
+        time: resolvedCampaign.time || "",
+        place: resolvedCampaign.place || "",
+        address: resolvedCampaign.address || "",
+        municipality: resolvedCampaign.municipality || "",
+        state: resolvedCampaign.state || "",
+        mapsUrl: resolvedCampaign.maps || "",
+        unsubscribeToken: signUnsubscribeToken(target),
       });
 
       const { data, error } = await resend.emails.send({
@@ -111,6 +157,16 @@ export async function POST(req: NextRequest) {
       if (error) {
         return NextResponse.json({ ok: false, error: error.message }, { status: 502 });
       }
+
+      await quotaRef.set(
+        {
+          dateKey: quotaKey,
+          testSent: FieldValue.increment(1),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
       return NextResponse.json({ ok: true, mode: "test", id: data?.id || null, to: target });
     }
 
@@ -124,14 +180,13 @@ export async function POST(req: NextRequest) {
     }
 
     // Load unsubscribed emails, already notified emails for this campaign, and today's quota in parallel
-    const quotaKey = getTodayQuotaKey();
     const [unsubSnap, logSnap, quotaSnap] = await Promise.all([
-      getDocs(collection(db, UNSUBSCRIBED_COLLECTION)),
-      getDoc(doc(db, NOTIFICATION_LOGS_COLLECTION, campaign.uuid)),
-      getDoc(doc(db, EMAIL_QUOTA_COLLECTION, quotaKey)),
+      adminDb.collection(UNSUBSCRIBED_COLLECTION).get(),
+      adminDb.collection(NOTIFICATION_LOGS_COLLECTION).doc(resolvedCampaign.uuid).get(),
+      adminDb.collection(EMAIL_QUOTA_COLLECTION).doc(quotaKey).get(),
     ]);
 
-    const sentToday = quotaSnap.exists() ? Number(quotaSnap.data()?.notifySent || 0) : 0;
+    const sentToday = quotaSnap.exists ? Number(quotaSnap.data()?.notifySent || 0) : 0;
     const remainingQuotaToday = Math.max(0, DAILY_NOTIFY_LIMIT - sentToday);
 
     if (remainingQuotaToday === 0) {
@@ -154,7 +209,9 @@ export async function POST(req: NextRequest) {
     });
 
     const alreadyNotifiedSet = new Set<string>();
-    const existingList = logSnap.exists() ? (logSnap.data()?.notifiedEmails as string[] | undefined) : [];
+    const existingList = logSnap.exists
+      ? (logSnap.data()?.notifiedEmails as string[] | undefined)
+      : [];
     if (Array.isArray(existingList)) {
       existingList.forEach((e) => alreadyNotifiedSet.add(normalizeEmail(e)));
     }
@@ -213,16 +270,17 @@ export async function POST(req: NextRequest) {
       const rendered = buildCampaignReturnEmail({
         recipientEmail: email,
         recipientName: name,
-        campaignId: campaign.uuid,
-        campaignTitle: campaign.title,
-        campaignDate: campaign.date || "",
-        campaignEndDate: campaign.endDate || "",
-        time: campaign.time || "",
-        place: campaign.place || "",
-        address: campaign.address || "",
-        municipality: campaign.municipality || "",
-        state: campaign.state || "",
-        mapsUrl: campaign.maps || "",
+        campaignId: resolvedCampaign.uuid,
+        campaignTitle: resolvedCampaign.title,
+        campaignDate: resolvedCampaign.date || "",
+        campaignEndDate: resolvedCampaign.endDate || "",
+        time: resolvedCampaign.time || "",
+        place: resolvedCampaign.place || "",
+        address: resolvedCampaign.address || "",
+        municipality: resolvedCampaign.municipality || "",
+        state: resolvedCampaign.state || "",
+        mapsUrl: resolvedCampaign.maps || "",
+        unsubscribeToken: signUnsubscribeToken(email),
       });
 
       return {
@@ -242,36 +300,43 @@ export async function POST(req: NextRequest) {
     const { data, error } = await resend.batch.send(emailPayloads);
     if (error) {
       console.error("[notify-patients] Resend batch error:", error);
-      return NextResponse.json({ ok: false, error: error.message || "Error al enviar lote." }, { status: 502 });
+      return NextResponse.json(
+        { ok: false, error: error.message || "Error al enviar lote." },
+        { status: 502 }
+      );
     }
 
     const sentEmails = batchToSend.map((item) => item.email);
 
-    // Record notified emails + increment today's quota in Firestore
+    // Record notified emails + increment today's quota in Firestore via Admin SDK
     await Promise.all([
-      setDoc(
-        doc(db, NOTIFICATION_LOGS_COLLECTION, campaign.uuid),
-        {
-          campaignId: campaign.uuid,
-          campaignTitle: campaign.title,
-          place: campaign.place || "",
-          municipality: campaign.municipality || "",
-          state: campaign.state || "",
-          lastScope: body.scopeLabel || "",
-          lastSentAt: serverTimestamp(),
-          notifiedEmails: arrayUnion(...sentEmails),
-        },
-        { merge: true }
-      ),
-      setDoc(
-        doc(db, EMAIL_QUOTA_COLLECTION, quotaKey),
-        {
-          dateKey: quotaKey,
-          notifySent: increment(sentEmails.length),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      ),
+      adminDb
+        .collection(NOTIFICATION_LOGS_COLLECTION)
+        .doc(resolvedCampaign.uuid)
+        .set(
+          {
+            campaignId: resolvedCampaign.uuid,
+            campaignTitle: resolvedCampaign.title,
+            place: resolvedCampaign.place || "",
+            municipality: resolvedCampaign.municipality || "",
+            state: resolvedCampaign.state || "",
+            lastScope: body.scopeLabel || "",
+            lastSentAt: FieldValue.serverTimestamp(),
+            notifiedEmails: FieldValue.arrayUnion(...sentEmails),
+          },
+          { merge: true }
+        ),
+      adminDb
+        .collection(EMAIL_QUOTA_COLLECTION)
+        .doc(quotaKey)
+        .set(
+          {
+            dateKey: quotaKey,
+            notifySent: FieldValue.increment(sentEmails.length),
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        ),
     ]);
 
     const newSentToday = sentToday + sentEmails.length;

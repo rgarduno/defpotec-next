@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { onAuthStateChanged, signOut, User, updateProfile } from "firebase/auth";
-import { collection, query, where, getDocs, doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/firebase/config";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -35,6 +35,7 @@ export default function PacientePage() {
   
   // Link folio state
   const [folioCodeToLink, setFolioCodeToLink] = useState("");
+  const [cellphoneToLink, setCellphoneToLink] = useState("");
   const [linking, setLinking] = useState(false);
 
   // Copy feedback state
@@ -129,40 +130,44 @@ export default function PacientePage() {
 
   const handleLinkFolio = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!folioCodeToLink) return toast.error("Ingresa el código de tu folio.");
+    const trimmedFolio = folioCodeToLink.trim().toUpperCase();
+    const trimmedCellphone = cellphoneToLink.trim();
+    if (!trimmedFolio) return toast.error("Ingresa el código de tu folio.");
+    if (!trimmedCellphone || trimmedCellphone.replace(/\D/g, "").length < 4) {
+      return toast.error("Ingresa tu teléfono o los últimos 4 dígitos registrados en tu folio.");
+    }
+    if (!user) {
+      return toast.error("Tu sesión expiró. Vuelve a iniciar sesión.");
+    }
+
     setLinking(true);
     try {
-      // Buscar en folios
-      const folioRef = doc(db, "folios", folioCodeToLink);
-      const folioSnap = await getDoc(folioRef);
-      if (!folioSnap.exists()) {
-        toast.error("Folio no encontrado. Verifica el código.");
-        setLinking(false);
-        return;
-      }
-      
-      // Actualizar folio con el nuevo email
-      await updateDoc(folioRef, {
-        email: user?.email
+      const token = await user.getIdToken();
+      const res = await fetch("/api/patient/link-folio", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          folioCode: trimmedFolio,
+          cellphone: trimmedCellphone,
+        }),
       });
 
-      // Actualizar appointments con el nuevo email
-      const q = query(collection(db, "appointments"), where("folioCode", "==", folioCodeToLink));
-      const querySnapshot = await getDocs(q);
-      const updatePromises: Promise<void>[] = [];
-      querySnapshot.forEach((docSnap) => {
-        updatePromises.push(updateDoc(doc(db, "appointments", docSnap.id), {
-          email: user?.email
-        }));
-      });
-      await Promise.all(updatePromises);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        toast.error(data.error || "No se pudo vincular el folio. Verifica el código y el teléfono registrado.");
+        return;
+      }
 
       toast.success("¡Folio vinculado con éxito!");
       setFolioCodeToLink("");
-      await fetchAppointments(user?.email || "");
+      setCellphoneToLink("");
+      await fetchAppointments(user.email || "");
     } catch (err) {
       console.error(err);
-      toast.error("Error al vincular el folio.");
+      toast.error("Error de conexión al vincular el folio. Intenta nuevamente.");
     } finally {
       setLinking(false);
     }
@@ -289,23 +294,43 @@ export default function PacientePage() {
                 No encontramos registros de citas asociados a tu correo electrónico en este momento. Si ya tienes un código de folio físico, vincúlalo a continuación:
               </p>
               
-              <form onSubmit={handleLinkFolio} className="flex flex-col md:flex-row gap-2 w-full max-w-md">
-                <label htmlFor="link-folio-empty" className="sr-only">
-                  Código de folio físico
-                </label>
-                <input 
-                  id="link-folio-empty"
-                  type="text" 
-                  placeholder="Ej. DEF-1234" 
-                  value={folioCodeToLink}
-                  onChange={(e) => setFolioCodeToLink(e.target.value.toUpperCase())}
-                  className="flex-1 bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors font-mono uppercase"
-                  required
-                />
-                <button 
+              <form onSubmit={handleLinkFolio} className="flex flex-col gap-3 w-full max-w-md text-left">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="link-folio-empty" className="text-xs text-slate-300 font-medium ml-1">
+                      Código de folio
+                    </label>
+                    <input
+                      id="link-folio-empty"
+                      type="text"
+                      placeholder="Ej. DEF-1234"
+                      value={folioCodeToLink}
+                      onChange={(e) => setFolioCodeToLink(e.target.value.toUpperCase())}
+                      className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors font-mono uppercase"
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="link-cellphone-empty" className="text-xs text-slate-300 font-medium ml-1">
+                      Teléfono o últimos 4 dígitos
+                    </label>
+                    <input
+                      id="link-cellphone-empty"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      placeholder="Ej. 5512345678 o 5678"
+                      value={cellphoneToLink}
+                      onChange={(e) => setCellphoneToLink(e.target.value)}
+                      className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors"
+                      required
+                    />
+                  </div>
+                </div>
+                <button
                   type="submit"
                   disabled={linking}
-                  className="min-h-[44px] px-6 py-3 bg-[#0a0a0a] border border-white/10 hover:border-[#006828] hover:bg-[#006828]/20 disabled:opacity-50 text-white rounded-xl font-bold transition-all text-sm shrink-0 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                  className="min-h-[44px] w-full px-6 py-3 bg-[#0a0a0a] border border-white/10 hover:border-[#006828] hover:bg-[#006828]/20 disabled:opacity-50 text-white rounded-xl font-bold transition-all text-sm shrink-0 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                 >
                   {linking ? "Vinculando..." : "Vincular Folio"}
                 </button>
@@ -409,26 +434,44 @@ export default function PacientePage() {
 
               {/* Persistent Vincular Folio Card */}
               <div className="bg-[#161616]/70 border border-white/10 rounded-2xl p-6 mt-2">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col gap-4">
                   <div>
                     <h3 className="text-base font-bold text-white">¿Tienes otro código de folio físico?</h3>
                     <p className="text-sm text-slate-400 mt-0.5">
-                      Vincúlalo a tu cuenta para ver tu pase digital aquí.
+                      Ingresa tu código de folio y el teléfono (o últimos 4 dígitos) registrado para vincularlo a tu cuenta.
                     </p>
                   </div>
-                  <form onSubmit={handleLinkFolio} className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto sm:min-w-[320px]">
-                    <label htmlFor="link-folio-persistent" className="sr-only">
-                      Código de folio físico
-                    </label>
-                    <input
-                      id="link-folio-persistent"
-                      type="text"
-                      placeholder="Ej. DEF-1234"
-                      value={folioCodeToLink}
-                      onChange={(e) => setFolioCodeToLink(e.target.value.toUpperCase())}
-                      className="flex-1 bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors font-mono uppercase"
-                      required
-                    />
+                  <form onSubmit={handleLinkFolio} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2.5 items-end">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="link-folio-persistent" className="text-xs text-slate-300 font-medium ml-1">
+                        Código de folio
+                      </label>
+                      <input
+                        id="link-folio-persistent"
+                        type="text"
+                        placeholder="Ej. DEF-1234"
+                        value={folioCodeToLink}
+                        onChange={(e) => setFolioCodeToLink(e.target.value.toUpperCase())}
+                        className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors font-mono uppercase"
+                        required
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="link-cellphone-persistent" className="text-xs text-slate-300 font-medium ml-1">
+                        Teléfono o últimos 4 dígitos
+                      </label>
+                      <input
+                        id="link-cellphone-persistent"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        placeholder="Ej. 5512345678 o 5678"
+                        value={cellphoneToLink}
+                        onChange={(e) => setCellphoneToLink(e.target.value)}
+                        className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#006828] focus-visible:ring-2 focus-visible:ring-[#4ade80] transition-colors"
+                        required
+                      />
+                    </div>
                     <button
                       type="submit"
                       disabled={linking}
