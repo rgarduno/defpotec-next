@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb, verifyUserRequest } from "@/lib/firebaseAdmin";
+import { checkPersistentRateLimit } from "@/lib/rateLimit";
 import { normalizeEmail } from "@/utils/emailValidation";
+
+const LINK_FOLIO_PER_CODE_MAX = 5;
+const LINK_FOLIO_PER_UID_MAX = 15;
+const LINK_FOLIO_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
 function digitsOnly(value?: unknown): string {
   return typeof value === "string" || typeof value === "number"
@@ -61,6 +66,37 @@ export async function POST(req: NextRequest) {
           error: "Ingresa el teléfono registrado en tu cita o sus últimos 4 dígitos.",
         },
         { status: 400 }
+      );
+    }
+
+    const [perFolioRate, perUidRate] = await Promise.all([
+      checkPersistentRateLimit(
+        `link_${decoded.uid}_${normalizedFolio}`,
+        LINK_FOLIO_PER_CODE_MAX,
+        LINK_FOLIO_WINDOW_MS
+      ),
+      checkPersistentRateLimit(
+        `link_uid_${decoded.uid}`,
+        LINK_FOLIO_PER_UID_MAX,
+        LINK_FOLIO_WINDOW_MS
+      ),
+    ]);
+
+    if (!perFolioRate.allowed || !perUidRate.allowed) {
+      const retryAfterSeconds = Math.max(
+        perFolioRate.retryAfterSeconds,
+        perUidRate.retryAfterSeconds
+      );
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Demasiados intentos para vincular folios. Espera unos minutos antes de volver a intentar.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfterSeconds) },
+        }
       );
     }
 

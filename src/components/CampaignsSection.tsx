@@ -1,27 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { collection, query, where, getDocs, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { isValidEmail, isValidPhone } from "@/utils/validators";
-import { getContactTargetEmail } from "@/config/mailConfig";
 import TimeSlotPicker from "@/components/TimeSlotPicker";
 import PeopleToggle from "@/components/PeopleToggle";
 import { describeBooking, type CampaignDay } from "@/utils/timeSlots";
 import { commitBooking, SlotTakenError } from "@/utils/booking";
-import { buildAppointmentConfirmationEmail, type AppointmentEmailPayload } from "@/utils/emailTemplates";
-
-function generateFolioCode(length: number = 5): string {
-  const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let result = "";
-  for (let i = 0; i < length; i++) {
-    result += characters.charAt(Math.floor(Math.random() * characters.length));
-  }
-  return result;
-}
+import type { AppointmentEmailPayload } from "@/utils/emailTemplates";
 
 type DayTrip = {
   uuid: string;
@@ -72,6 +62,7 @@ export default function CampaignsSection() {
   const [hourError, setHourError] = useState(false);
   const [confirmedSlot, setConfirmedSlot] = useState("");
   const [emailSentTo, setEmailSentTo] = useState("");
+  const [website, setWebsite] = useState("");
   const formCardRef = useRef<HTMLDivElement>(null);
 
   // Scroll back to the digital pass after submitting so mobile users see it right away
@@ -141,101 +132,47 @@ export default function CampaignsSection() {
 
     setSubmitting(true);
     try {
-      const folioCode = generateFolioCode(5);
       const booking = describeBooking(selectedHour, Number(form.numberOfPatients || 1), selectedDay?.longLabel || "");
-      const hourLabel = booking.labels[0];
       const slotLabel = booking.slotText;
       const fallbackDay = typeof selectedJornada.day === "number" ? selectedJornada.day : (selectedJornada.date ? parseInt(selectedJornada.date.split(" ")[0]) || "" : "");
+      const patientEmail = form.email.trim();
 
-      // 1. Datos para appointments
-      const appointment = {
-        name: form.name.trim(),
-        phoneNumber: form.phone.trim(),
-        email: form.email.trim(),
-        numberOfPatients: Number(form.numberOfPatients || 1),
-        jornadaId: selectedJornada.uuid,
-        jornadaTitle: selectedJornada.title || "",
-        jornadaDate: selectedJornada.date || "",
-        jornadaState: selectedJornada.state || "",
-        hour: selectedHour,
-        hours: booking.hours,
-        hourEnd: booking.endHour,
-        appointmentDay: selectedDay?.key || "",
-        status: "pending",
-        folioCode,
-        createdAt: serverTimestamp(),
-      };
-
-      // 2. Datos para folios (compatibilidad con panel de administración)
-      const folio = {
+      // Registra la cita, aparta el horario y genera un folio único en el servidor
+      const { folioCode } = await commitBooking({
+        dayTripId: selectedJornada.uuid,
+        slots: booking.hours.map((h) => ({ dayTripId: selectedJornada.uuid, dayKey: selectedDay?.key || "", hour: h })),
         name: form.name.trim(),
         cellphone: form.phone.trim(),
-        email: form.email.trim(),
-        dayTrip: selectedJornada.uuid,
-        code: folioCode,
+        email: patientEmail,
+        numberOfPatients: Number(form.numberOfPatients || 1),
         hour: selectedHour,
-        hours: booking.hours,
         hourEnd: booking.endHour,
         day: selectedDay ? selectedDay.day : fallbackDay,
         month: selectedDay ? selectedDay.month : (typeof selectedJornada.month === "number" ? selectedJornada.month : ""),
         year: selectedDay ? selectedDay.year : (typeof selectedJornada.year === "number" ? selectedJornada.year : ""),
+        campaignDate: selectedJornada.date || "",
         campaignTitle: selectedJornada.title || "",
-        campaignDate: selectedJornada.date || "",
-        active: true,
-        numberOfPatients: Number(form.numberOfPatients || 1),
-        createdAt: serverTimestamp(),
-      };
-
-      // 3. Construir correo de confirmación (Resend + respaldo en colección mails)
-      const emailPayload: AppointmentEmailPayload = {
-        name: form.name.trim(),
-        folioCode,
-        campaignTitle: selectedJornada.title || "Jornada por la Salud Visual",
-        campaignDate: selectedJornada.date || "",
-        place: selectedJornada.place || "",
-        address: selectedJornada.address || "",
-        municipality: selectedJornada.municipality || "",
-        state: selectedJornada.state || "",
-        mapsUrl: selectedJornada.maps || "",
-        author: selectedJornada.author || "",
-        numberOfPatients: Number(form.numberOfPatients || 1),
-        selectedHour,
-        dayLongLabel: selectedDay?.longLabel || "",
-      };
-      const renderedEmail = buildAppointmentConfirmationEmail(emailPayload);
-      const patientEmail = form.email.trim();
-
-      const mail = {
-        to: patientEmail || getContactTargetEmail(),
-        message: renderedEmail,
-        template: {
-          name: 'Folio',
-          data: {
-            name: form.name.trim(),
-            code: folioCode,
-            startDate: selectedJornada.date || "",
-            endDate: selectedJornada.endDate || selectedJornada.date || "",
-            address: selectedJornada.address || selectedJornada.state || "",
-            place: selectedJornada.place || "",
-            title: selectedJornada.title || "",
-            hour: hourLabel,
-            appointmentSlot: slotLabel,
-          }
-        }
-      };
-
-      // Guarda todo y aparta el horario (1 cita por horario) en una sola transacción
-      await commitBooking({
-        slots: booking.hours.map((h) => ({ dayTripId: selectedJornada.uuid, dayKey: selectedDay?.key || "", hour: h })),
-        folioCode,
-        appointment,
-        folio,
-        mail,
+        website,
       });
 
       // Enviar correo real vía Resend si el paciente ingresó correo (no bloquea el registro si falla)
       let sentTo = "";
-      if (patientEmail) {
+      if (patientEmail && !website.trim()) {
+        const emailPayload: AppointmentEmailPayload = {
+          name: form.name.trim(),
+          folioCode,
+          campaignTitle: selectedJornada.title || "Jornada por la Salud Visual",
+          campaignDate: selectedJornada.date || "",
+          place: selectedJornada.place || "",
+          address: selectedJornada.address || "",
+          municipality: selectedJornada.municipality || "",
+          state: selectedJornada.state || "",
+          mapsUrl: selectedJornada.maps || "",
+          author: selectedJornada.author || "",
+          numberOfPatients: Number(form.numberOfPatients || 1),
+          selectedHour,
+          dayLongLabel: selectedDay?.longLabel || "",
+        };
         try {
           const res = await fetch("/api/send-confirmation", {
             method: "POST",
@@ -254,6 +191,7 @@ export default function CampaignsSection() {
       setSuccess(true);
       toast.success("¡Registro exitoso! Te esperamos en la campaña.");
       setForm({ name: "", phone: "", email: "", numberOfPatients: "1" });
+      setWebsite("");
       setSelectedHour("");
       setHourError(false);
     } catch (error) {
@@ -264,7 +202,7 @@ export default function CampaignsSection() {
         return;
       }
       console.error("Error agendando cita desde Home:", error);
-      toast.error("Ocurrió un error. Por favor intenta de nuevo.");
+      toast.error(error instanceof Error && error.message ? error.message : "Ocurrió un error. Por favor intenta de nuevo.");
     } finally {
       setSubmitting(false);
     }
@@ -451,6 +389,16 @@ export default function CampaignsSection() {
                     <p className="text-slate-400 text-sm mb-8">Completa el formulario para asegurar tu lugar en la campaña visual seleccionada.</p>
                     
                     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                      <input
+                        type="text"
+                        name="website"
+                        value={website}
+                        onChange={(e) => setWebsite(e.target.value)}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-hidden="true"
+                        className="hidden"
+                      />
                       <div className="flex flex-col gap-2">
                         <label htmlFor="campaign-name" className="text-sm font-medium text-slate-300">
                           Nombre Completo <span className="text-red-400">*</span>

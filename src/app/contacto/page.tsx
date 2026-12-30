@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, addDoc } from "firebase/firestore";
-import { db } from "@/firebase/config";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { CheckCircle2, ChevronDown, Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import Header from "@/components/Header";
 import { isValidEmail } from "@/utils/validators";
-import { getContactTargetEmail } from "@/config/mailConfig";
 
 type FormData = {
   name: string;
@@ -62,6 +59,7 @@ export default function ContactPage() {
     description: "",
   });
   const [submittedEmail, setSubmittedEmail] = useState("");
+  const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -85,48 +83,39 @@ export default function ContactPage() {
     }
     setSubmitting(true);
     try {
-      await addDoc(collection(db, "mails"), {
-        to: getContactTargetEmail(),
-        message: {
-          subject: `[Defpotec Contacto] ${form.subject}`,
-          text: `Nuevo mensaje de ${form.name} (${form.email})\nCategoría: ${form.category || "Duda general"}\n\nMensaje:\n${form.description}`,
-          html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 12px; background-color: #ffffff;">
-              <div style="border-bottom: 3px solid #006828; padding-bottom: 12px; margin-bottom: 20px;">
-                <h2 style="color: #006828; margin: 0;">DEFPOTEC MX - Contacto</h2>
-              </div>
-              <p style="font-size: 15px; color: #333;">Has recibido un nuevo mensaje desde el sitio web:</p>
-              <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-                <tr><td style="padding: 8px 0; color: #666; width: 120px;"><strong>Nombre:</strong></td><td style="color: #111;">${form.name}</td></tr>
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Correo:</strong></td><td style="color: #111;">${form.email}</td></tr>
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Categoría:</strong></td><td style="color: #111;">${form.category || "Duda general"}</td></tr>
-                <tr><td style="padding: 8px 0; color: #666;"><strong>Asunto:</strong></td><td style="color: #111;">${form.subject}</td></tr>
-              </table>
-              <div style="background-color: #f9f9f9; padding: 15px; border-radius: 8px; border-left: 4px solid #006828;">
-                <p style="margin: 0; font-size: 14px; color: #444; white-space: pre-wrap;">${form.description}</p>
-              </div>
-            </div>
-          `,
-        },
-        template: {
-          name: 'Contact',
-          data: {
-            userName: form.name,
-            userMail: form.email,
-            category: form.category || "Duda general",
-            subject: form.subject,
-            description: form.description,
-            acceptTermsAndConditions: true
-          }
-        }
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          category: form.category,
+          subject: form.subject.trim(),
+          description: form.description.trim(),
+          website,
+        }),
       });
-      setSubmittedEmail(form.email);
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 429) {
+        toast.error(
+          data.error || "Has enviado demasiados mensajes. Espera unos minutos e intenta nuevamente."
+        );
+        return;
+      }
+      if (!res.ok || data.ok === false) {
+        toast.error(
+          data.error || "No pudimos enviar tu mensaje. Verifica los campos e intenta de nuevo."
+        );
+        return;
+      }
+      setSubmittedEmail(form.email.trim());
       setSuccess(true);
       toast.success("¡Mensaje enviado! Te contactaremos pronto.");
       setForm({ name: "", email: "", category: "", subject: "", description: "" });
+      setWebsite("");
     } catch (error) {
       console.error(error);
-      toast.error("Ocurrió un error. Por favor intenta de nuevo.");
+      toast.error("Ocurrió un error de conexión. Por favor intenta de nuevo.");
     } finally {
       setSubmitting(false);
     }
@@ -221,6 +210,16 @@ export default function ContactPage() {
                     <p className="text-slate-400 text-sm mb-8">Completa el formulario y te contactaremos a la brevedad.</p>
 
                     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                      <input
+                        type="text"
+                        name="website"
+                        value={website}
+                        onChange={(e) => setWebsite(e.target.value)}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-hidden="true"
+                        className="hidden"
+                      />
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div className="flex flex-col gap-2">
                           <label htmlFor="contact-name" className="text-sm font-medium text-slate-300">Tu nombre <span className="text-red-400">*</span></label>

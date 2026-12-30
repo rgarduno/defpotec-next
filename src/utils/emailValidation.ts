@@ -8,9 +8,14 @@ export const EMAIL_QUOTA_COLLECTION = "emailQuota";
 /** Max campaign return notices per day (leaves 30/day buffer on Resend's 100/day free tier for live bookings). */
 export const DAILY_NOTIFY_LIMIT = 70;
 
-/** YYYY-MM-DD in UTC (matches Resend's daily quota reset window). */
-export function getTodayQuotaKey(): string {
-  return new Date().toISOString().slice(0, 10);
+/** YYYY-MM-DD in America/Mexico_City timezone. */
+export function getTodayQuotaKey(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Mexico_City",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
 }
 
 /** Strips accents, lowercases, and collapses whitespace so "Michoacán" matches "michoacan". */

@@ -1,20 +1,9 @@
-// Saves an appointment (appointments + folios + mails) and, when a time slot is
-// given, reserves it atomically so a slot can only ever be booked once.
+// Saves an appointment via POST /api/book (server-side atomic transaction across
+// slotReservations, folios, and appointments with collision-proof folio codes).
 //
 // Slot reservations live in their own collection with NO personal data
 // (no name, phone or folio code), so the public booking form can read which
 // hours are taken without exposing other patients' information.
-
-import {
-  collection,
-  doc,
-  runTransaction,
-  serverTimestamp,
-  setDoc,
-  addDoc,
-  type DocumentData,
-} from "firebase/firestore";
-import { db } from "@/firebase/config";
 
 export const SLOT_COLLECTION = "slotReservations";
 
@@ -37,56 +26,58 @@ export class SlotTakenError extends Error {
   }
 }
 
-const isPermissionDenied = (e: unknown) =>
-  typeof e === "object" && e !== null && (e as { code?: string }).code === "permission-denied";
-
-export async function commitBooking(params: {
+export type CommitBookingParams = {
+  dayTripId: string;
   /** One slot per person, back to back. Empty array = no slot lock. */
   slots: SlotRef[];
+  name: string;
+  cellphone: string;
+  email?: string;
+  numberOfPatients: number;
+  hour: string;
+  hourEnd: string;
+  day?: number | string;
+  month?: number | string;
+  year?: number | string;
+  campaignDate?: string;
+  campaignTitle?: string;
+  website?: string;
+};
+
+export type CommitBookingResult = {
   folioCode: string;
-  appointment: DocumentData;
-  folio: DocumentData;
-  mail: DocumentData;
-}): Promise<void> {
-  const { slots, folioCode, appointment, folio, mail } = params;
-  const slotIds = slots.map(slotDocId);
-  // `slotId` (first slot) kept for backwards compatibility.
-  const slotFields = { slotId: slotIds[0] || "", slotIds };
+  slotIds: string[];
+};
 
-  try {
-    await runTransaction(db, async (tx) => {
-      // All reads first (Firestore transaction rule), then all writes.
-      const refs = slotIds.map((id) => doc(db, SLOT_COLLECTION, id));
-      const snaps = await Promise.all(refs.map((r) => tx.get(r)));
-      if (snaps.some((s) => s.exists())) throw new SlotTakenError();
+export async function commitBooking(params: CommitBookingParams): Promise<CommitBookingResult> {
+  const res = await fetch("/api/book", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
 
-      refs.forEach((ref, i) =>
-        tx.set(ref, {
-          dayTripId: slots[i].dayTripId,
-          dayKey: slots[i].dayKey,
-          hour: slots[i].hour,
-          createdAt: serverTimestamp(),
-        })
-      );
-      tx.set(doc(collection(db, "appointments")), { ...appointment, ...slotFields });
-      tx.set(doc(db, "folios", folioCode), { ...folio, ...slotFields });
-      tx.set(doc(collection(db, "mails")), mail);
-    });
-  } catch (e) {
-    if (e instanceof SlotTakenError) throw e;
+  const data = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    code?: string;
+    error?: string;
+    folioCode?: string;
+    slotIds?: string[];
+  };
 
-    // The security rules for `slotReservations` may block access.
-    // Don't block patients from registering: save without the slot lock.
-    if (slots.length && isPermissionDenied(e)) {
-      console.warn(
-        `[booking] No se pudo reservar el horario en "${SLOT_COLLECTION}" (permission-denied). ` +
-          "Revisa las reglas de Firestore para activar el límite de 1 persona por horario."
-      );
-      await addDoc(collection(db, "appointments"), { ...appointment, slotId: "", slotIds: [] });
-      await setDoc(doc(db, "folios", folioCode), { ...folio, slotId: "", slotIds: [] });
-      await addDoc(collection(db, "mails"), mail);
-      return;
-    }
-    throw e;
+  if (res.status === 409 || data?.code === "SLOT_TAKEN") {
+    throw new SlotTakenError();
   }
+
+  if (!res.ok || data?.ok === false) {
+    throw new Error(data?.error || "Error al registrar tu cita.");
+  }
+
+  if (!data?.folioCode) {
+    throw new Error("No se recibió el código de folio del servidor.");
+  }
+
+  return {
+    folioCode: data.folioCode,
+    slotIds: Array.isArray(data.slotIds) ? data.slotIds : [],
+  };
 }

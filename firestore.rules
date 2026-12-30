@@ -55,83 +55,38 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
-    // Slot Reservations (Public Read + Validated Create During Booking)
+    // Slot Reservations (Public Read Only; Writes via Server /api/book or Admin)
     // -------------------------------------------------------------------------
 
     match /slotReservations/{slotId} {
       allow read: if true;
-      allow create: if
-        request.resource.data.keys().hasOnly(['dayTripId', 'dayKey', 'hour', 'createdAt']) &&
-        request.resource.data.dayTripId is string &&
-        request.resource.data.dayTripId.size() > 0 &&
-        request.resource.data.dayTripId.size() <= 128 &&
-        request.resource.data.dayKey is string &&
-        request.resource.data.dayKey.size() <= 32 &&
-        request.resource.data.hour is string &&
-        request.resource.data.hour.size() > 0 &&
-        request.resource.data.hour.size() <= 16 &&
-        slotId == request.resource.data.dayTripId + '_' + request.resource.data.dayKey + '_' + request.resource.data.hour;
-      allow update, delete: if isAdmin();
+      allow write: if isAdmin();
     }
 
     // -------------------------------------------------------------------------
-    // Public Booking / Contact / Newsletter Create-Only Collections
+    // Booking & Contact Collections (Writes via Server APIs or Admin Only)
     // -------------------------------------------------------------------------
 
     match /folios/{folioCode} {
-      allow create: if
-        request.resource.data.keys().size() <= 25 &&
-        request.resource.data.code is string &&
-        request.resource.data.code == folioCode &&
-        request.resource.data.code.size() > 0 &&
-        request.resource.data.code.size() <= 64 &&
-        request.resource.data.name is string &&
-        request.resource.data.name.size() > 0 &&
-        request.resource.data.name.size() <= 200 &&
-        request.resource.data.dayTrip is string &&
-        request.resource.data.dayTrip.size() > 0 &&
-        request.resource.data.dayTrip.size() <= 128 &&
-        request.resource.data.active == true &&
-        request.resource.data.numberOfPatients is int &&
-        request.resource.data.numberOfPatients >= 1 &&
-        request.resource.data.numberOfPatients <= 20;
-      allow read, update, delete: if isAdmin();
+      allow read, write: if isAdmin();
     }
 
     match /appointments/{appointmentId} {
-      allow create: if
-        request.resource.data.keys().size() <= 25 &&
-        request.resource.data.name is string &&
-        request.resource.data.name.size() > 0 &&
-        request.resource.data.name.size() <= 200 &&
-        request.resource.data.jornadaId is string &&
-        request.resource.data.jornadaId.size() > 0 &&
-        request.resource.data.jornadaId.size() <= 128 &&
-        request.resource.data.folioCode is string &&
-        request.resource.data.folioCode.size() > 0 &&
-        request.resource.data.folioCode.size() <= 64 &&
-        request.resource.data.status == 'pending' &&
-        request.resource.data.numberOfPatients is int &&
-        request.resource.data.numberOfPatients >= 1 &&
-        request.resource.data.numberOfPatients <= 20;
       allow read: if isAdmin() || (
         isSignedIn() &&
         request.auth.token.email != null &&
         resource.data.email == request.auth.token.email
       );
-      allow update, delete: if isAdmin();
+      allow write: if isAdmin();
     }
 
     match /mails/{mailId} {
-      allow create: if
-        request.resource.data.keys().hasOnly(['to', 'message', 'template']) &&
-        request.resource.data.to is string &&
-        request.resource.data.to.size() > 3 &&
-        request.resource.data.to.size() <= 320 &&
-        request.resource.data.message is map &&
-        request.resource.data.template is map;
-      allow read, update, delete: if isAdmin();
+      allow read, write: if isAdmin();
     }
+
+    // -------------------------------------------------------------------------
+    // Public Newsletter Create-Only Collection
+    // -------------------------------------------------------------------------
 
     match /newsLetters/{docId} {
       allow create: if
@@ -141,6 +96,14 @@ service cloud.firestore {
         request.resource.data.newsLetterEmail.size() <= 320 &&
         request.resource.data.uuid == docId;
       allow read, update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Server-Only Collections (firebase-admin Only)
+    // -------------------------------------------------------------------------
+
+    match /rateLimits/{key} {
+      allow read, write: if false;
     }
 
     // -------------------------------------------------------------------------

@@ -47,6 +47,10 @@ export default function PacientePage() {
   const [profileLastname, setProfileLastname] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
 
+  // Cancel appointment modal state
+  const [appointmentToCancel, setAppointmentToCancel] = useState<PatientAppointment | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+
   const router = useRouter();
 
   useEffect(() => {
@@ -59,6 +63,17 @@ export default function PacientePage() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isProfileOpen]);
+
+  useEffect(() => {
+    if (!appointmentToCancel) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !cancelling) {
+        setAppointmentToCancel(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [appointmentToCancel, cancelling]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -215,6 +230,38 @@ export default function PacientePage() {
     }
   };
 
+  const handleConfirmCancel = async () => {
+    if (!appointmentToCancel || !user) return;
+    setCancelling(true);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/patient/cancel-appointment", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          appointmentId: appointmentToCancel.id,
+          folioCode: appointmentToCancel.folioCode,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        toast.error(data.error || "No se pudo cancelar la cita. Intenta nuevamente.");
+        return;
+      }
+      toast.success("Cita cancelada. Tu horario ha sido liberado.");
+      setAppointmentToCancel(null);
+      await fetchAppointments(user.email || "");
+    } catch (err) {
+      console.error("Error cancelling appointment:", err);
+      toast.error("Error de conexión al cancelar la cita. Intenta nuevamente.");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   if (loading || !user) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center">
@@ -351,13 +398,25 @@ export default function PacientePage() {
             </div>
           ) : (
             <div className="flex flex-col gap-6">
-              {appointments.map((appointment) => (
+              {appointments.map((appointment) => {
+                const isCancelled = appointment.status === "cancelled";
+                return (
                 <div
                   key={appointment.id}
-                  className="bg-[#161616] border border-white/10 rounded-2xl overflow-hidden relative shadow-lg group hover:border-[#006828]/50 transition-colors"
+                  className={`bg-[#161616] border rounded-2xl overflow-hidden relative shadow-lg group transition-colors ${
+                    isCancelled
+                      ? "border-white/5 opacity-80"
+                      : "border-white/10 hover:border-[#006828]/50"
+                  }`}
                 >
                   {/* Left edge colored visual notch */}
-                  <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#006828] to-[#9B0000]" />
+                  <div
+                    className={`absolute left-0 top-0 bottom-0 w-1.5 ${
+                      isCancelled
+                        ? "bg-slate-600"
+                        : "bg-gradient-to-b from-[#006828] to-[#9B0000]"
+                    }`}
+                  />
 
                   {/* Circular cutouts for ticket look */}
                   <div aria-hidden="true" className="absolute left-[-8px] top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#0a0a0a] border-r border-white/10" />
@@ -367,9 +426,16 @@ export default function PacientePage() {
                     {/* Column 1: Campaign details */}
                     <div className="md:col-span-2 flex flex-col justify-between gap-4">
                       <div>
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#006828]/25 text-[#4ade80] uppercase tracking-wider mb-2">
-                          {appointment.jornadaState || "Campaña"}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#006828]/25 text-[#4ade80] uppercase tracking-wider">
+                            {appointment.jornadaState || "Campaña"}
+                          </span>
+                          {isCancelled && (
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/15 border border-red-500/30 text-red-300 uppercase tracking-wider">
+                              Cancelada
+                            </span>
+                          )}
+                        </div>
                         <h3 className="text-lg font-bold text-white leading-tight">
                           {appointment.jornadaTitle || "Jornada por la Salud"}
                         </h3>
@@ -379,11 +445,17 @@ export default function PacientePage() {
                         </p>
 
                         {appointment.hour ? (
-                          <div className="mt-3 inline-flex items-center gap-3 rounded-xl bg-[#006828]/15 border border-[#006828]/35 px-4 py-2.5">
+                          <div className={`mt-3 inline-flex items-center gap-3 rounded-xl px-4 py-2.5 border ${
+                            isCancelled
+                              ? "bg-white/5 border-white/10"
+                              : "bg-[#006828]/15 border-[#006828]/35"
+                          }`}>
                             <span className="text-2xl" aria-hidden="true">🕐</span>
                             <div>
-                              <p className="text-xs font-bold text-[#4ade80] uppercase tracking-widest">Tu horario</p>
-                              <p className="text-base font-bold text-white first-letter:uppercase">
+                              <p className={`text-xs font-bold uppercase tracking-widest ${isCancelled ? "text-slate-400" : "text-[#4ade80]"}`}>
+                                {isCancelled ? "Horario liberado" : "Tu horario"}
+                              </p>
+                              <p className={`text-base font-bold first-letter:uppercase ${isCancelled ? "text-slate-400 line-through" : "text-white"}`}>
                                 {dayKeyToLongLabel(appointment.appointmentDay)
                                   ? `${dayKeyToLongLabel(appointment.appointmentDay)}, `
                                   : ""}
@@ -396,7 +468,9 @@ export default function PacientePage() {
                                     .join(" · ")}
                                 </p>
                               )}
-                              <p className="text-xs text-slate-400 mt-0.5">Llega 10 minutos antes</p>
+                              {!isCancelled && (
+                                <p className="text-xs text-slate-400 mt-0.5">Llega 10 minutos antes</p>
+                              )}
                             </div>
                           </div>
                         ) : (
@@ -414,23 +488,38 @@ export default function PacientePage() {
                     </div>
 
                     {/* Column 2: Folio code / actions */}
-                    <div className="flex flex-col items-center justify-center bg-[#0a0a0a]/50 rounded-xl p-4 border border-white/5 relative">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">CÓDIGO DE FOLIO</p>
-                      <span className="text-2xl font-black font-mono text-[#4ade80] tracking-widest select-all mb-3">
+                    <div className="flex flex-col items-center justify-center gap-2.5 bg-[#0a0a0a]/50 rounded-xl p-4 border border-white/5 relative">
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">CÓDIGO DE FOLIO</p>
+                      <span
+                        className={`text-2xl font-black font-mono tracking-widest select-all mb-1 ${
+                          isCancelled ? "text-slate-500 line-through" : "text-[#4ade80]"
+                        }`}
+                      >
                         {appointment.folioCode || "S/N"}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopyFolio(appointment.id, appointment.folioCode)}
-                        className="min-h-[44px] px-4 py-2 bg-white/5 hover:bg-[#006828]/20 border border-white/10 hover:border-[#006828] text-xs font-semibold text-slate-200 hover:text-[#4ade80] rounded-lg inline-flex items-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                        className="min-h-[44px] w-full px-4 py-2 bg-white/5 hover:bg-[#006828]/20 border border-white/10 hover:border-[#006828] text-xs font-semibold text-slate-200 hover:text-[#4ade80] rounded-lg inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
                       >
                         {copiedFolioId === appointment.id ? "✅ ¡Copiado!" : "📋 Copiar Folio"}
                       </button>
+                      {!isCancelled && (
+                        <button
+                          type="button"
+                          onClick={() => setAppointmentToCancel(appointment)}
+                          aria-label={`Cancelar cita con folio ${appointment.folioCode || ""}`}
+                          className="min-h-[44px] w-full px-4 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 hover:border-red-500/50 text-xs font-semibold text-red-300 hover:text-red-200 rounded-lg inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                        >
+                          Cancelar cita
+                        </button>
+                      )}
                     </div>
 
                   </div>
                 </div>
-              ))}
+                );
+              })}
 
               {/* Persistent Vincular Folio Card */}
               <div className="bg-[#161616]/70 border border-white/10 rounded-2xl p-6 mt-2">
@@ -486,6 +575,73 @@ export default function PacientePage() {
           )}
         </div>
       </main>
+
+      {/* Cancel Appointment Confirmation Modal */}
+      {appointmentToCancel && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm font-sans"
+          onClick={() => {
+            if (!cancelling) setAppointmentToCancel(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancel-modal-title"
+            aria-describedby="cancel-modal-description"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#161616] border border-white/10 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl shadow-2xl relative"
+          >
+            <div className="absolute top-0 left-0 w-full h-1.5 bg-[#9B0000]" />
+            <div className="p-6 md:p-8">
+              <div className="flex items-center justify-between mb-4">
+                <h3 id="cancel-modal-title" className="text-xl font-bold text-white">
+                  ¿Cancelar esta cita?
+                </h3>
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => setAppointmentToCancel(null)}
+                  aria-label="Cerrar"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/5 disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                >
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div id="cancel-modal-description" className="text-sm text-slate-300 space-y-3">
+                <p>
+                  Estás por cancelar tu cita en <strong className="text-white">{appointmentToCancel.jornadaTitle || "la jornada"}</strong> (folio <strong className="font-mono text-[#4ade80]">{appointmentToCancel.folioCode}</strong>).
+                </p>
+                <p className="text-slate-400">
+                  Al cancelar, tu horario reservado quedará libre para que otro paciente pueda aprovecharlo. Esta acción no se puede deshacer.
+                </p>
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => setAppointmentToCancel(null)}
+                  className="flex-1 min-h-[44px] py-3 border border-white/10 hover:bg-white/5 disabled:opacity-50 text-white rounded-xl font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ade80]"
+                >
+                  Mantener cita
+                </button>
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={handleConfirmCancel}
+                  className="flex-1 min-h-[44px] py-3 bg-[#9B0000] hover:bg-[#7d0000] disabled:opacity-50 text-white rounded-xl font-bold transition-all shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                >
+                  {cancelling ? "Cancelando..." : "Sí, cancelar cita"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Profile Modal */}
       {isProfileOpen && (
