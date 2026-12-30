@@ -40,14 +40,27 @@ function resolveMapsHref(payload: AppointmentEmailPayload): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryParts.join(", "))}`;
 }
 
-function renderPromoBannerHtml(): string {
-  const bannerUrl = EMAIL_PROMO_BANNER.enabled ? buildBannerTrackingUrl(EMAIL_PROMO_BANNER) : "";
-  if (!EMAIL_PROMO_BANNER.enabled || !bannerUrl) return "";
+export type PromoBannerRenderOverride = {
+  forceEnabled?: boolean;
+  logoSrcOverride?: string;
+};
 
-  const bannerLogoUrl =
-    EMAIL_PROMO_BANNER.logoUrl && /^https?:\/\//i.test(EMAIL_PROMO_BANNER.logoUrl.trim())
+export function renderPromoBannerHtml(override?: PromoBannerRenderOverride): string {
+  const isEnabled = override?.forceEnabled ?? EMAIL_PROMO_BANNER.enabled;
+  const bannerUrl = isEnabled ? buildBannerTrackingUrl(EMAIL_PROMO_BANNER) : "";
+  if (!isEnabled || !bannerUrl) return "";
+
+  const overrideLogo = override?.logoSrcOverride?.trim();
+  const bannerLogoUrl = overrideLogo
+    ? overrideLogo
+    : EMAIL_PROMO_BANNER.logoUrl && /^https?:\/\//i.test(EMAIL_PROMO_BANNER.logoUrl.trim())
       ? EMAIL_PROMO_BANNER.logoUrl.trim()
       : "";
+
+  const brandLockupHtml =
+    EMAIL_PROMO_BANNER.appName === "AxioPDF"
+      ? `<strong style="font-weight: 800;">Axio</strong><span style="font-weight: 400;">PDF</span>`
+      : `<strong style="font-weight: 800;">${escapeHtml(EMAIL_PROMO_BANNER.appName)}</strong>`;
 
   return `
       <tr>
@@ -55,25 +68,32 @@ function renderPromoBannerHtml(): string {
           <table width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
             <tr>
               <td style="padding-top: 18px;">
-                <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0f172a; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b;">
+                <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0a1628; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b;">
                   <tr>
                     <td style="padding: 20px 22px;">
-                      ${
-                        bannerLogoUrl
-                          ? `<p style="margin: 0 0 12px 0;">
-                              <img src="${escapeHtml(bannerLogoUrl)}" alt="${escapeHtml(EMAIL_PROMO_BANNER.appName)}" height="28" style="display: block; height: 28px; width: auto; border: 0;" />
-                            </p>`
-                          : ""
-                      }
-                      <p style="margin: 0 0 8px 0;">
-                        <span style="display: inline-block; background-color: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; padding: 3px 9px; border-radius: 999px;">
-                          📄 ${escapeHtml(EMAIL_PROMO_BANNER.eyebrow)}
-                        </span>
-                      </p>
-                      <p style="margin: 0 0 6px 0; font-size: 16px; font-weight: 800; line-height: 1.35; color: #ffffff;">
+                      <table width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom: 12px;">
+                        <tr>
+                          ${
+                            bannerLogoUrl
+                              ? `<td width="44" valign="middle" style="padding-right: 12px;">
+                                  <img src="${escapeHtml(bannerLogoUrl)}" alt="${escapeHtml(EMAIL_PROMO_BANNER.appName)}" width="40" height="40" style="display: block; width: 40px; height: 40px; border-radius: 10px; border: 0;" />
+                                </td>`
+                              : ""
+                          }
+                          <td valign="middle">
+                            <p style="margin: 0 0 4px 0; font-size: 16px; line-height: 1.1; color: #ffffff; letter-spacing: -0.3px;">
+                              ${brandLockupHtml}
+                            </p>
+                            <span style="display: inline-block; background-color: rgba(0, 212, 255, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 10px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px;">
+                              ${escapeHtml(EMAIL_PROMO_BANNER.eyebrow)}
+                            </span>
+                          </td>
+                        </tr>
+                      </table>
+                      <p style="margin: 0 0 6px 0; font-size: 17px; font-weight: 800; line-height: 1.35; color: #ffffff;">
                         ${escapeHtml(EMAIL_PROMO_BANNER.headline)}
                       </p>
-                      <p style="margin: 0 0 14px 0; font-size: 13px; line-height: 1.55; color: #cbd5e1;">
+                      <p style="margin: 0 0 14px 0; font-size: 14px; line-height: 1.6; color: #cbd5e1;">
                         ${escapeHtml(EMAIL_PROMO_BANNER.description)}
                       </p>
                       ${
@@ -84,9 +104,16 @@ function renderPromoBannerHtml(): string {
                           : ""
                       }
                       <a href="${escapeHtml(bannerUrl)}" target="_blank" rel="noopener noreferrer"
-                         style="display: inline-block; background-color: #ffffff; color: #0f172a; text-decoration: none; font-weight: 700; font-size: 13px; padding: 10px 18px; border-radius: 8px;">
+                         style="display: inline-block; background-color: #635BFF; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 24px; border-radius: 10px;">
                         ${escapeHtml(EMAIL_PROMO_BANNER.ctaLabel)}
                       </a>
+                      ${
+                        EMAIL_PROMO_BANNER.trustLine
+                          ? `<p style="margin: 12px 0 0 0; font-size: 12px; line-height: 1.4; color: #94a3b8;">
+                              ${escapeHtml(EMAIL_PROMO_BANNER.trustLine)}
+                            </p>`
+                          : ""
+                      }
                     </td>
                   </tr>
                 </table>
@@ -97,7 +124,10 @@ function renderPromoBannerHtml(): string {
       </tr>`;
 }
 
-export function buildAppointmentConfirmationEmail(payload: AppointmentEmailPayload): {
+export function buildAppointmentConfirmationEmail(
+  payload: AppointmentEmailPayload,
+  promoBannerOverride?: PromoBannerRenderOverride
+): {
   subject: string;
   text: string;
   html: string;
@@ -183,7 +213,7 @@ export function buildAppointmentConfirmationEmail(payload: AppointmentEmailPaylo
       </tr>`
     : "";
 
-  const promoBannerHtml = renderPromoBannerHtml();
+  const promoBannerHtml = renderPromoBannerHtml(promoBannerOverride);
 
   const html = `<!DOCTYPE html>
 <html lang="es">
@@ -366,7 +396,10 @@ export type CampaignReturnEmailPayload = {
   baseUrl?: string;
 };
 
-export function buildCampaignReturnEmail(payload: CampaignReturnEmailPayload): {
+export function buildCampaignReturnEmail(
+  payload: CampaignReturnEmailPayload,
+  promoBannerOverride?: PromoBannerRenderOverride
+): {
   subject: string;
   text: string;
   html: string;
@@ -410,7 +443,7 @@ export function buildCampaignReturnEmail(payload: CampaignReturnEmailPayload): {
   });
 
   const subject = `¡Volvemos a ${rawLocation}! Aparta tu horario en Defpotec MX`;
-  const promoBannerHtml = renderPromoBannerHtml();
+  const promoBannerHtml = renderPromoBannerHtml(promoBannerOverride);
 
   const html = `<!DOCTYPE html>
 <html lang="es">

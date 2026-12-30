@@ -12,6 +12,7 @@ export type EmailPromoBannerConfig = {
   headline: string;
   description: string;
   ctaLabel: string;
+  trustLine?: string;
   url: string;
   utm?: {
     source: string;
@@ -24,14 +25,16 @@ export type EmailPromoBannerConfig = {
 export const EMAIL_PROMO_BANNER: EmailPromoBannerConfig = {
   enabled: false,
   eyebrow: "Herramienta recomendada",
-  appName: "Tu Editor de PDF Web",
-  // Optional: public HTTPS logo URL (PNG/JPG recommended for email clients)
-  logoUrl: "",
-  headline: "Edita, une y firma PDFs gratis desde tu celular",
+  appName: "AxioPDF",
+  // Public HTTPS PNG served from defpotec-next/public/images/axiopdf-icon.png
+  // (Gmail & Outlook block SVG images, so we use the 192x192 PNG version)
+  logoUrl: "https://defpotecmx.com/images/axiopdf-icon.png",
+  headline: "Firma y edita cualquier PDF en segundos",
   description:
-    "¿Necesitas modificar un documento rápido? Edita, organiza o firma tus archivos PDF directo en el navegador — sin instalar apps y 100% gratis.",
-  ctaLabel: "Probar gratis ahora →",
-  // Replace with your real MVP domain when ready
+    "Para documentos de trabajo, escuela o trámites. Úsalo al instante en tu navegador o en la app para Mac.",
+  ctaLabel: "Probar gratis →",
+  trustLine: "✓ Web y Mac · ✓ Sin tarjeta · ✓ Archivos privados",
+  // Replace with your real Axio PDF domain when ready
   url: "https://defpotecmx.com",
   utm: {
     source: "defpotec",
