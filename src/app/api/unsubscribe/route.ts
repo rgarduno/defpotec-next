@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FieldValue } from "firebase-admin/firestore";
-import { getAdminDb } from "@/lib/firebaseAdmin";
+import { FieldValue, getAdminDb } from "@/lib/firebaseAdmin";
 import { verifyUnsubscribeToken } from "@/lib/unsubscribeToken";
 import {
   isStrictDeliverableEmail,

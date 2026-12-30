@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FieldValue, type DocumentReference } from "firebase-admin/firestore";
-import { getAdminDb, verifyUserRequest } from "@/lib/firebaseAdmin";
+import type { DocumentReference } from "firebase-admin/firestore";
+import { FieldValue, getAdminDb, verifyUserRequest } from "@/lib/firebaseAdmin";
 import { normalizeEmail } from "@/utils/emailValidation";
 
 const SLOT_COLLECTION = "slotReservations";

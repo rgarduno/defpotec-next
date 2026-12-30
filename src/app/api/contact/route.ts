@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FieldValue } from "firebase-admin/firestore";
 import { Resend } from "resend";
 import { getContactTargetEmail } from "@/config/mailConfig";
-import { getAdminDb } from "@/lib/firebaseAdmin";
+import { FieldValue, getAdminDb } from "@/lib/firebaseAdmin";
 import { checkPersistentRateLimit, getClientIp } from "@/lib/rateLimit";
 import { normalizeEmail } from "@/utils/emailValidation";
 import { isValidEmail } from "@/utils/validators";

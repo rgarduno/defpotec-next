@@ -1,6 +1,5 @@
 import { NextRequest } from "next/server";
-import { FieldValue } from "firebase-admin/firestore";
-import { getAdminDb } from "@/lib/firebaseAdmin";
+import { FieldValue, getAdminDb } from "@/lib/firebaseAdmin";
 
 export const RATE_LIMITS_COLLECTION = "rateLimits";
 

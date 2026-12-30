@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FieldValue } from "firebase-admin/firestore";
 import { Resend } from "resend";
-import { getAdminDb } from "@/lib/firebaseAdmin";
+import { FieldValue, getAdminDb } from "@/lib/firebaseAdmin";
 import { checkPersistentRateLimit, getClientIp } from "@/lib/rateLimit";
 import {
   buildAppointmentConfirmationEmail,

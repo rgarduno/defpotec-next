@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { FieldValue } from "firebase-admin/firestore";
-import { getAdminDb, verifyUserRequest } from "@/lib/firebaseAdmin";
+import { FieldValue, getAdminDb, verifyUserRequest } from "@/lib/firebaseAdmin";
 import { checkPersistentRateLimit } from "@/lib/rateLimit";
 import { normalizeEmail } from "@/utils/emailValidation";
 

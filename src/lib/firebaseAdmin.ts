@@ -1,8 +1,38 @@
+import { createRequire } from "module";
+import path from "path";
 import { NextRequest, NextResponse } from "next/server";
-import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
-import { getAuth, type Auth, type DecodedIdToken } from "firebase-admin/auth";
-import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import type { App } from "firebase-admin/app";
+import type { Auth, DecodedIdToken } from "firebase-admin/auth";
+import type { FieldValue as AdminFieldValue, Firestore } from "firebase-admin/firestore";
 import { normalizeEmail } from "@/utils/emailValidation";
+
+// Load firebase-admin at runtime from the project's node_modules via Node's
+// createRequire so Next.js 16 Turbopack never rewrites it to a hashed
+// `.next/node_modules/firebase-admin-<hash>` symlink (which Firebase Hosting
+// Web Frameworks does not preserve when packaging Cloud Functions).
+function loadFirebaseAdminModule<T>(subpath: string): T {
+  const pkgJsonPath = path.join(process.cwd(), "package.json");
+  const runtimeRequire = createRequire(pkgJsonPath);
+  return runtimeRequire(`firebase-admin/${subpath}`) as T;
+}
+
+const getAppModule = () =>
+  loadFirebaseAdminModule<typeof import("firebase-admin/app")>("app");
+const getAuthModule = () =>
+  loadFirebaseAdminModule<typeof import("firebase-admin/auth")>("auth");
+const getFirestoreModule = () =>
+  loadFirebaseAdminModule<typeof import("firebase-admin/firestore")>("firestore");
+
+export const FieldValue: typeof AdminFieldValue = new Proxy(
+  {} as typeof AdminFieldValue,
+  {
+    get(_target, prop, receiver) {
+      const realFieldValue = getFirestoreModule().FieldValue;
+      const value = Reflect.get(realFieldValue, prop, receiver);
+      return typeof value === "function" ? value.bind(realFieldValue) : value;
+    },
+  }
+);
 
 export const MASTER_ADMIN_EMAILS = [
   "lx.garduno@gmail.com",
@@ -19,6 +49,7 @@ let cachedApp: App | null = null;
 function getAdminApp(): App {
   if (cachedApp) return cachedApp;
 
+  const { cert, getApps, initializeApp } = getAppModule();
   const existingApps = getApps();
   if (existingApps.length > 0) {
     cachedApp = existingApps[0];
@@ -45,11 +76,11 @@ function getAdminApp(): App {
 }
 
 export function getAdminAuth(): Auth {
-  return getAuth(getAdminApp());
+  return getAuthModule().getAuth(getAdminApp());
 }
 
 export function getAdminDb(): Firestore {
-  return getFirestore(getAdminApp());
+  return getFirestoreModule().getFirestore(getAdminApp());
 }
 
 export type AuthVerificationResult =

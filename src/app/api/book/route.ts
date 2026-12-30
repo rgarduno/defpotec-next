@@ -1,7 +1,6 @@
 import { randomInt } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { FieldValue } from "firebase-admin/firestore";
-import { getAdminDb } from "@/lib/firebaseAdmin";
+import { FieldValue, getAdminDb } from "@/lib/firebaseAdmin";
 import { checkPersistentRateLimit, getClientIp } from "@/lib/rateLimit";
 import { normalizeEmail } from "@/utils/emailValidation";
 import { describeBooking } from "@/utils/timeSlots";
