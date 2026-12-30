@@ -34,13 +34,7 @@ export const EMAIL_PROMO_BANNER: EmailPromoBannerConfig = {
     "Para documentos de trabajo, escuela o trámites. Úsalo al instante en tu navegador o en la app para Mac.",
   ctaLabel: "Probar gratis →",
   trustLine: "✓ Web y Mac · ✓ Sin tarjeta · ✓ Archivos privados",
-  // Replace with your real Axio PDF domain when ready
-  url: "https://defpotecmx.com",
-  utm: {
-    source: "defpotec",
-    medium: "email_folio",
-    campaign: "pase_digital",
-  },
+  url: "https://axiopdf.com/start?ref=defpotec&utm_medium=email&utm_campaign=citas_banner",
   // Optional: uncomment when you want to offer an exclusive coupon
   // promoCode: "DEFPOTEC20",
 };
